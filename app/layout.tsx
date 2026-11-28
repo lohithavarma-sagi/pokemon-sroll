@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Fraunces, Nunito } from "next/font/google";
+import { Fredoka, Nunito } from "next/font/google";
 import "./globals.css";
 
-const display = Fraunces({
+const display = Fredoka({
   variable: "--font-display",
   subsets: ["latin"],
 });

@@ -22,7 +22,7 @@ export function TrainerStage({ avatar }: StageProps) {
           dpr={[1, 2]}
           gl={{ antialias: true, alpha: true }}
         >
-          <hemisphereLight args={["#fff4ea", "#c5d9a4", 0.55]} />
+          <hemisphereLight args={["#fff7fb", "#f3b7d4", 0.62]} />
           <directionalLight position={[2.4, 4.2, 3.2]} intensity={1.15} />
           <directionalLight position={[-2.2, 1.6, -1.2]} intensity={0.22} color="#f3e2d4" />
           <Suspense fallback={null}>
@@ -30,7 +30,7 @@ export function TrainerStage({ avatar }: StageProps) {
           </Suspense>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]}>
             <circleGeometry args={[0.95, 40]} />
-            <meshStandardMaterial color="#b6e39a" roughness={1} />
+            <meshStandardMaterial color="#f7b7d4" roughness={1} />
           </mesh>
           <ContactShadows position={[0, 0, 0]} opacity={0.28} scale={5} blur={2.4} far={2} />
           <OrbitControls
@@ -66,7 +66,9 @@ function Trainer({ avatar }: StageProps) {
       <group position={[0, 1, 0]}>
         <BaseMesh tint={avatar.colors.body ?? null} />
         <group position={[0, 0.62, 0]}>
-          <Hair id={hairId} tint={avatar.colors.hair ?? null} />
+          <group position={[0, 0.03, -0.02]} scale={1.22}>
+            <Hair id={hairId} tint={avatar.colors.hair ?? null} />
+          </group>
           {extraId === "glasses" && (
             <group position={[0, -0.06, 0.38]}>
               <Glasses color={avatar.colors.accessory ?? null} />
@@ -459,15 +461,15 @@ function Beret({ color }: { color: string }) {
           <Clay color={color} />
         </mesh>
       ))}
-      <mesh position={[0, 0.4, 0.02]} rotation={[0.18, 0.15, 0.12]}>
+      <mesh position={[0, 0.24, 0.02]} rotation={[0.18, 0.15, 0.12]}>
         <cylinderGeometry args={[0.24, 0.2, 0.06, 18]} />
         <Clay color="#f7f7f5" />
       </mesh>
-      <mesh position={[0, 0.37, 0.01]} rotation={[0.18, 0.15, 0.12]}>
+      <mesh position={[0, 0.21, 0.01]} rotation={[0.18, 0.15, 0.12]}>
         <cylinderGeometry args={[0.27, 0.27, 0.018, 18]} />
         <Clay color="#f7f7f5" />
       </mesh>
-      <mesh position={[0.08, 0.46, 0.06]}>
+      <mesh position={[0.08, 0.3, 0.06]}>
         <sphereGeometry args={[0.04, 10, 8]} />
         <meshStandardMaterial color="#d94b55" roughness={0.45} />
       </mesh>

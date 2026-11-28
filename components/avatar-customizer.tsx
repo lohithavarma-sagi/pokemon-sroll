@@ -21,7 +21,7 @@ import {
 
 const TrainerStage = dynamic(() => import("@/components/trainer-stage").then((mod) => mod.TrainerStage), {
   ssr: false,
-  loading: () => <div className="absolute inset-0 animate-pulse bg-[#e7f2ea]" aria-label="Loading trainer" />,
+  loading: () => <div className="absolute inset-0 animate-pulse bg-[#ffd6ea]" aria-label="Loading trainer" />,
 });
 
 type Notice = { tone: "ok" | "error"; text: string } | null;
@@ -61,47 +61,55 @@ export function AvatarCustomizer() {
   }
 
   return (
-    <main className="min-h-full bg-[radial-gradient(circle_at_top,#e7f7ff_0%,#d7f3c8_55%,#c6e7b0_100%)] text-[#1d3324]">
+    <main className="relative min-h-screen overflow-hidden bg-[radial-gradient(circle_at_top,#fff6fb_0%,#ffd4ea_48%,#ffb3d8_100%)] text-[#6a2450]">
+      <div className="pointer-events-none absolute top-8 right-8 text-4xl text-[#ff8fbe]/80" aria-hidden>
+        ♥
+      </div>
+      <div className="pointer-events-none absolute bottom-10 left-6 text-3xl text-[#ffe38a]" aria-hidden>
+        ★
+      </div>
       <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col gap-5 px-4 py-5 sm:px-6">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-xs font-bold tracking-[0.18em] text-[#3d7a49] uppercase">Pokemon scroll</p>
-            <h1 className="font-[family-name:var(--font-display)] text-4xl leading-none text-[#173221] sm:text-5xl">
-              Your trainer
+            <p className="text-xs font-extrabold tracking-[0.22em] text-[#e24b88] uppercase">Pokemon scroll</p>
+            <h1 className="font-[family-name:var(--font-display)] text-4xl leading-none text-[#7a2454] sm:text-5xl">
+              Dress up
             </h1>
-            <p className="mt-2 max-w-xl text-sm text-[#3d5644]">
-              Build the character who walks to every scroll. Drag the trainer to turn them. Hair sits on the head, clothes fit the body, and snacks stay in one hand.
+            <p className="mt-2 max-w-xl text-sm text-[#8a3d66]">
+              Spin your trainer, tap a look, and save it for the walk. Hair sits on the head, and snacks stay in one hand.
             </p>
           </div>
           <Link
             href="/"
-            className="rounded-full bg-white/80 px-4 py-2 text-sm font-semibold text-[#245033] shadow-sm ring-1 ring-[#b7d7a4] hover:bg-white"
+            className="rounded-full bg-white px-4 py-2 text-sm font-extrabold text-[#e24b88] shadow-[0_4px_0_#f3b7d0] hover:bg-[#fff7fb]"
           >
             Back
           </Link>
         </header>
 
         <div className="grid flex-1 gap-5 lg:grid-cols-[minmax(280px,380px)_1fr]">
-          <section className="rounded-[28px] bg-white/85 p-4 shadow-[0_16px_40px_rgba(40,80,40,0.08)] ring-1 ring-white">
-            <div className="relative mx-auto aspect-[3/4] w-full max-w-[340px] overflow-hidden rounded-[24px] bg-[linear-gradient(180deg,#f3fbff_0%,#ffffff_62%,#c9ecb4_100%)]">
+          <section className="rounded-[32px] bg-white/90 p-4 shadow-[0_10px_0_#f3b7d0] ring-2 ring-[#ffd0e6]">
+            <div className="relative mx-auto aspect-[3/4] w-full max-w-[340px] overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#fff7fb_0%,#ffe4f2_55%,#ffc4e0_100%)] ring-2 ring-[#ffd6ea]">
               {!ready ? (
-                <div className="absolute inset-0 animate-pulse bg-[#e7f2ea]" aria-label="Loading trainer" />
+                <div className="absolute inset-0 animate-pulse bg-[#ffd6ea]" aria-label="Loading trainer" />
               ) : (
                 <TrainerStage avatar={avatar} />
               )}
             </div>
-            <p className="mt-3 text-center text-sm font-semibold text-[#3d5644]">Drag to turn.</p>
+            <p className="mt-3 text-center text-sm font-extrabold text-[#e24b88]">Drag to spin</p>
           </section>
 
-          <section className="flex flex-col rounded-[28px] bg-white/90 p-4 shadow-[0_16px_40px_rgba(40,80,40,0.08)] ring-1 ring-white sm:p-5">
+          <section className="flex flex-col rounded-[32px] bg-white/95 p-4 shadow-[0_10px_0_#f3b7d0] ring-2 ring-[#ffd0e6] sm:p-5">
             <div className="flex gap-2 overflow-x-auto pb-2">
               {SLOTS.map((entry) => (
                 <button
                   key={entry.id}
                   type="button"
                   onClick={() => setSlot(entry.id)}
-                  className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${
-                    slot === entry.id ? "bg-[#f0c84a] text-[#3a2a08]" : "bg-[#f3f7ef] text-[#2c4a34]"
+                  className={`shrink-0 rounded-full px-4 py-2 text-sm font-extrabold ${
+                    slot === entry.id
+                      ? "bg-[#ff5fa2] text-white shadow-[0_3px_0_#e23b84]"
+                      : "bg-[#fff0f7] text-[#c43b78]"
                   }`}
                   aria-pressed={slot === entry.id}
                 >
@@ -140,11 +148,11 @@ export function AvatarCustomizer() {
             </div>
 
             {equippedTop?.covers?.includes("bottom") && slot === "bottom" && (
-              <p className="mt-3 text-sm text-[#5c6b52]">The plaid dress covers top and bottom. Pick a separate bottom to take the dress off.</p>
+              <p className="mt-3 text-sm text-[#a04b74]">The plaid dress covers top and bottom. Pick a separate bottom to take the dress off.</p>
             )}
 
             <div className="mt-5">
-              <p className="text-sm font-semibold text-[#2c4a34]">Colour</p>
+              <p className="text-sm font-extrabold text-[#c43b78]">Colour</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {SWATCHES.map((swatch) => {
                   const active = (avatar.colors[slot] ?? null) === swatch.hex;
@@ -157,7 +165,7 @@ export function AvatarCustomizer() {
                       aria-pressed={active}
                       onClick={() => setAvatar((current) => setColor(current, slot, swatch.hex))}
                       className={`h-9 w-9 rounded-full ring-2 ring-offset-2 ${
-                        active ? "ring-[#245033]" : "ring-transparent"
+                        active ? "ring-[#ff5fa2]" : "ring-transparent"
                       }`}
                       style={{
                         background: swatch.hex ?? "conic-gradient(#f4efe4, #6eb4de, #d44770, #3b9a60, #f4efe4)",
@@ -166,13 +174,13 @@ export function AvatarCustomizer() {
                   );
                 })}
               </div>
-              <p className="mt-2 text-xs text-[#6a7d68]">
+              <p className="mt-2 text-xs text-[#b06a90]">
                 Tee, hoodie, joggers, skirt, glasses, the bow, and the backpack are simple stand-ins. The shoes stay on the trainer. The plaid dress leaves the shorts showing.
               </p>
             </div>
 
             {notice && (
-              <p className={`mt-4 text-sm ${notice.tone === "ok" ? "text-[#24633a]" : "text-[#9a3d3d]"}`} role="status">
+              <p className={`mt-4 text-sm font-bold ${notice.tone === "ok" ? "text-[#c43b78]" : "text-[#b4234a]"}`} role="status">
                 {notice.text}
               </p>
             )}
@@ -181,14 +189,14 @@ export function AvatarCustomizer() {
               <button
                 type="button"
                 onClick={save}
-                className="rounded-full bg-[#245033] px-5 py-3 text-sm font-bold text-white hover:bg-[#1b3c26]"
+                className="rounded-full bg-[#ff5fa2] px-5 py-3 text-sm font-extrabold text-white shadow-[0_5px_0_#e23b84] hover:translate-y-0.5 hover:shadow-[0_3px_0_#e23b84]"
               >
                 Save
               </button>
               <button
                 type="button"
                 onClick={reset}
-                className="rounded-full bg-[#f3f7ef] px-5 py-3 text-sm font-bold text-[#245033] ring-1 ring-[#d5e4c8] hover:bg-white"
+                className="rounded-full bg-[#fff0f7] px-5 py-3 text-sm font-extrabold text-[#c43b78] shadow-[0_5px_0_#f3b7d0] hover:translate-y-0.5 hover:shadow-[0_3px_0_#f3b7d0]"
               >
                 Reset
               </button>
@@ -230,23 +238,23 @@ function OptionCard({
       onClick={onClick}
       aria-pressed={selected}
       className={`overflow-hidden rounded-2xl text-left ring-2 ${
-        selected ? "ring-[#245033]" : "ring-[#e4eedc]"
-      } bg-[#f7fbf4]`}
+        selected ? "ring-[#ff5fa2] shadow-[0_4px_0_#f3b7d0]" : "ring-[#ffd6ea]"
+      } bg-[#fff7fb]`}
     >
-      <div className="relative aspect-square bg-[linear-gradient(180deg,#f4fbff,#e7f6d8)]">
+      <div className="relative aspect-square bg-[linear-gradient(180deg,#fff7fb,#ffd6ea)]">
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={src} alt="" className={`h-full w-full ${cropClass}`} />
         ) : (
-          <div className="grid h-full place-items-center text-sm font-semibold text-[#5d7462]">None</div>
+          <div className="grid h-full place-items-center text-sm font-extrabold text-[#e24b88]">None</div>
         )}
         {placeholder && (
-          <span className="absolute top-1 left-1 rounded-full bg-white/90 px-1.5 py-0.5 text-[10px] font-bold text-[#6a5620]">
+          <span className="absolute top-1 left-1 rounded-full bg-white/95 px-1.5 py-0.5 text-[10px] font-extrabold text-[#e24b88]">
             Stand-in
           </span>
         )}
       </div>
-      <p className="px-2 py-1.5 text-xs font-semibold text-[#24402c]">{name}</p>
+      <p className="px-2 py-1.5 text-xs font-extrabold text-[#7a2454]">{name}</p>
     </button>
   );
 }
