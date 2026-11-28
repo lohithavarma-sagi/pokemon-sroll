@@ -1,65 +1,69 @@
 import { Map, MapProvider, useMap } from "@vis.gl/react-maplibre";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { MapPin } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import WorldBackdrop from "../../components/WorldBackdrop";
-import { useGeolocation, useGeoPermission } from "../map/hooks/useGeolocation";
 import { useGlide } from "../map/hooks/useLiveLocation";
+import type { TrackStatus } from "../map/hooks/useTracking";
+import { cameraFrame, type MapCameraView } from "../map/lib/camera";
 import { MAP_STYLE_URL } from "../../shared/config";
 import type { LatLng } from "../map/types";
 import "./live-neighborhood.css";
 
-/** Keeps the map camera on the latest GPS fix, shifted down so it sits under the trainer. */
-function FollowCamera({ user }: { user: LatLng }) {
+interface LiveNeighborhoodProps {
+  position: LatLng | null;
+  heading: number | null;
+  view: MapCameraView;
+  status: TrackStatus;
+  error: string | null;
+  onEnable: () => void;
+}
+
+function FollowCamera({ position, heading, view }: { position: LatLng; heading: number | null; view: MapCameraView }) {
   const { current: map } = useMap();
-  const ready = useRef(false);
+  const viewRef = useRef(view);
+  const headingRef = useRef(heading);
+  const settling = useRef(false);
+  viewRef.current = view;
+  headingRef.current = heading;
 
   useEffect(() => {
-    if (!map || ready.current) return;
-    ready.current = true;
-    map.jumpTo({
-      center: [user.lng, user.lat],
-      zoom: 16.6,
-      pitch: 52,
-      padding: { top: 180, bottom: 0, left: 0, right: 0 },
-    });
-    // First fix only. Later fixes glide in.
+    if (!map) return;
+    settling.current = true;
+    map.easeTo({ ...cameraFrame(view, position, heading), duration: 750 });
+    const timer = window.setTimeout(() => {
+      settling.current = false;
+    }, 780);
+    return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map]);
+  }, [map, view]);
 
-  useGlide(user, (point) => {
-    map?.jumpTo({ center: [point.lng, point.lat] });
+  useGlide(position, (point) => {
+    if (!settling.current) map?.jumpTo(cameraFrame(viewRef.current, point, headingRef.current));
   });
 
   return null;
 }
 
-/**
- * Adventure HQ ground: the real streets around the player. The painted backdrop
- * stays up until the browser returns a position.
- */
-export default function LiveNeighborhood() {
-  const permission = useGeoPermission();
-  const [attempt, setAttempt] = useState(0);
-  const geo = useGeolocation(permission !== "denied" || attempt > 0, attempt);
-
-  if (!geo.coords) {
-    const denied = geo.status === "denied" || permission === "denied";
+/** Adventure HQ ground. The painted backdrop stays until tracking has a real fix. */
+export default function LiveNeighborhood({ position, heading, view, status, error, onEnable }: LiveNeighborhoodProps) {
+  if (!position) {
+    const waiting = status === "locating";
     return (
       <>
         <WorldBackdrop variant="tilted" />
         <div className="live-neighborhood__status hud">
           <MapPin size={16} aria-hidden="true" />
           <span>
-            {geo.status === "locating"
+            {waiting
               ? "Finding your location…"
-              : denied
-                ? "Location is off. Allow it in the address bar, then try again."
-                : "Turn on location to stand on your street."}
+              : status === "denied"
+                ? "Location is blocked. Allow it in the address bar, then try again."
+                : error ?? "Tracking is off. Your trainer will not follow you until you start it."}
           </span>
-          {geo.status !== "locating" && (
-            <button type="button" className="btn btn--primary btn--sm" onClick={() => setAttempt((n) => n + 1)}>
-              Use my location
+          {!waiting && (
+            <button type="button" className="btn btn--primary btn--sm" onClick={onEnable}>
+              Start tracking
             </button>
           )}
         </div>
@@ -67,21 +71,25 @@ export default function LiveNeighborhood() {
     );
   }
 
+  const opening = cameraFrame(view, position, heading);
   return (
     <div className="live-neighborhood">
       <MapProvider>
         <Map
           initialViewState={{
-            longitude: geo.coords.lng,
-            latitude: geo.coords.lat,
-            zoom: 16.6,
-            pitch: 52,
+            longitude: opening.center[0],
+            latitude: opening.center[1],
+            zoom: opening.zoom,
+            pitch: opening.pitch,
+            bearing: opening.bearing,
+            padding: opening.padding,
           }}
+          maxPitch={70}
           mapStyle={MAP_STYLE_URL}
           style={{ width: "100%", height: "100%" }}
           attributionControl={false}
         >
-          <FollowCamera user={geo.coords} />
+          <FollowCamera position={position} heading={heading} view={view} />
         </Map>
       </MapProvider>
     </div>

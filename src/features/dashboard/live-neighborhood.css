@@ -8,6 +8,16 @@
   height: 100%;
 }
 
+.world__tracking {
+  position: absolute;
+  top: 108px;
+  right: 16px;
+  z-index: 3;
+  width: min(300px, calc(100% - 32px));
+  display: grid;
+  gap: 8px;
+}
+
 .live-neighborhood__status {
   position: absolute;
   left: 50%;

@@ -3,6 +3,7 @@ import maplibregl from 'maplibre-gl'
 import { useEffect, useMemo, useRef } from 'react'
 import { MAP_STYLE_URL } from '../../../shared/config'
 import { useGlide } from '../hooks/useLiveLocation'
+import { cameraFrame, markerFacing, type MapCameraView } from '../lib/camera'
 import { circlePolygon } from '../lib/geojson'
 import type { Destination, LatLng, Radius, VisitStatus } from '../types'
 import { DestinationMarkers } from './DestinationMarkers'
@@ -20,50 +21,88 @@ interface Props {
   /** While true, the camera stays on the live GPS fix. Dragging the map turns this off. */
   follow?: boolean
   onUserPan?: () => void
+  view?: MapCameraView
+  heading?: number | null
+  moving?: boolean
 }
 
-const ZOOM_FOR_RADIUS: Record<Radius, number> = { 100: 17.4, 250: 16.3, 500: 15.3 }
-
-/** Fits the view to the user + search radius when the radius changes or on "recenter". */
-function ViewController({ user, radius, recenterSignal }: Pick<Props, 'user' | 'radius' | 'recenterSignal'>) {
-  const { current: map } = useMap()
-  useEffect(() => {
-    map?.easeTo({ center: [user.lng, user.lat], zoom: ZOOM_FOR_RADIUS[radius], duration: 600 })
-    // Intentionally not depending on `user`: following every GPS update would fight the user's panning.
-  }, [map, radius, recenterSignal]) // eslint-disable-line react-hooks/exhaustive-deps
-  return null
-}
-
-/** Glides the "you" marker onto each GPS fix, and the camera with it while following. */
-function LiveUser({ user, follow }: { user: LatLng; follow: boolean }) {
+/** Glides the trainer onto each accepted GPS fix and eases the camera when the view changes. */
+function LiveUser({
+  user,
+  follow,
+  view,
+  heading,
+  moving,
+  recenterSignal,
+}: {
+  user: LatLng
+  follow: boolean
+  view: MapCameraView
+  heading: number | null
+  moving: boolean
+  recenterSignal: number
+}) {
   const { current: map } = useMap()
   const markerRef = useRef<maplibregl.Marker | null>(null)
+  const facingRef = useRef<HTMLDivElement | null>(null)
   const followRef = useRef(follow)
+  const viewRef = useRef(view)
+  const headingRef = useRef(heading)
+  const settling = useRef(false)
   followRef.current = follow
+  viewRef.current = view
+  headingRef.current = heading
 
   useEffect(() => {
     if (!map) return
     const element = document.createElement('div')
-    element.className = 'user-dot'
-    element.setAttribute('aria-label', 'Your location')
-    const pulse = document.createElement('span')
-    pulse.className = 'user-dot-pulse'
-    element.append(pulse)
-    const marker = new maplibregl.Marker({ element, anchor: 'center' })
-      .setLngLat([user.lng, user.lat])
-      .addTo(map.getMap())
+    element.className = 'walker-marker'
+    element.setAttribute('aria-label', 'Your trainer')
+    const facing = document.createElement('div')
+    facing.className = 'walker-marker__facing'
+    const body = document.createElement('div')
+    body.className = 'walker-marker__body'
+    facing.append(body)
+    element.append(facing)
+    facingRef.current = facing
+    const marker = new maplibregl.Marker({ element, anchor: 'center' }).setLngLat([user.lng, user.lat]).addTo(map.getMap())
     markerRef.current = marker
     return () => {
       marker.remove()
       markerRef.current = null
+      facingRef.current = null
     }
-    // The marker is created once; later fixes move it through the glide.
+    // Created once; later fixes move it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map])
 
+  useEffect(() => {
+    if (!map) return
+    settling.current = true
+    const frame = cameraFrame(view, user, heading)
+    map.easeTo({ ...frame, duration: 750 })
+    const timer = window.setTimeout(() => {
+      settling.current = false
+    }, 780)
+    return () => window.clearTimeout(timer)
+    // Live GPS updates must not restart this ease.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, view, recenterSignal])
+
+  useEffect(() => {
+    const node = facingRef.current
+    if (!node) return
+    node.style.transform = `rotate(${markerFacing(view, heading)}deg)`
+    node.classList.toggle('is-moving', moving)
+  }, [view, heading, moving])
+
   useGlide(user, (point) => {
     markerRef.current?.setLngLat([point.lng, point.lat])
-    if (followRef.current) map?.jumpTo({ center: [point.lng, point.lat] })
+    const node = facingRef.current
+    if (node) node.style.transform = `rotate(${markerFacing(viewRef.current, headingRef.current)}deg)`
+    if (followRef.current && !settling.current) {
+      map?.jumpTo(cameraFrame(viewRef.current, point, headingRef.current))
+    }
   })
 
   return null
@@ -90,8 +129,12 @@ export function MapView({
   recenterSignal,
   follow = true,
   onUserPan,
+  view = 'chase',
+  heading = null,
+  moving = false,
 }: Props) {
   const focused = destinations.find((d) => d.id === focusedId)?.location ?? null
+  const opening = cameraFrame(view, user, heading)
   const radiusShape = useMemo(() => circlePolygon(user, radius), [user, radius])
   const accuracyShape = useMemo(
     () => (accuracy && accuracy > 10 ? circlePolygon(user, accuracy, 48) : null),
@@ -100,12 +143,20 @@ export function MapView({
 
   return (
     <Map
-      initialViewState={{ longitude: user.lng, latitude: user.lat, zoom: ZOOM_FOR_RADIUS[radius] }}
+      initialViewState={{
+        longitude: opening.center[0],
+        latitude: opening.center[1],
+        zoom: opening.zoom,
+        pitch: opening.pitch,
+        bearing: opening.bearing,
+        padding: opening.padding,
+      }}
+      maxPitch={70}
       mapStyle={MAP_STYLE_URL}
       style={{ width: '100%', height: '100%' }}
       onDragStart={onUserPan}
     >
-      <ViewController user={user} radius={radius} recenterSignal={recenterSignal} />
+      <LiveUser user={user} follow={follow} view={view} heading={heading} moving={moving} recenterSignal={recenterSignal} />
       <FocusController target={focused} />
 
       <Source id="radius" type="geojson" data={radiusShape}>
@@ -117,8 +168,6 @@ export function MapView({
           <Layer id="accuracy-fill" type="fill" paint={{ 'fill-color': '#1c7ed6', 'fill-opacity': 0.12 }} />
         </Source>
       )}
-
-      <LiveUser user={user} follow={follow} />
 
       <DestinationMarkers
         destinations={destinations}

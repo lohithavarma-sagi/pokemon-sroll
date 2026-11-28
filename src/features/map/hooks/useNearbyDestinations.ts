@@ -90,10 +90,16 @@ export function useNearbyDestinations({ provider, coords, radiusM, cache = share
     if (!result) return []
     const filtered = toDestinations(result.raw, result.center, result.radiusM)
     if (!coords) return filtered
+    const seen = new Set<string>()
     return filtered
       .map((d) => ({ ...d, distanceM: distanceMeters(coords, d.location) }))
+      .filter((d) => {
+        if (d.distanceM > radiusM || seen.has(d.id)) return false
+        seen.add(d.id)
+        return true
+      })
       .sort((a, b) => a.distanceM - b.distanceM)
-  }, [result, coords])
+  }, [result, coords, radiusM])
 
   return { status, error, destinations, refresh, searchedRadius: result?.radiusM ?? null }
 }

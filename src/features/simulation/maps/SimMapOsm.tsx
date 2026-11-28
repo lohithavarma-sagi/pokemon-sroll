@@ -1,17 +1,14 @@
 import { Layer, Map, Marker, Source, useMap } from '@vis.gl/react-maplibre'
-import { LngLat, type Marker as MarkerInstance } from 'maplibre-gl'
+import { type Marker as MarkerInstance } from 'maplibre-gl'
 import { useEffect, useMemo, useRef } from 'react'
 import { MAP_STYLE_URL } from '../../../shared/config'
 import { DestinationMarkers } from '../../map/components/DestinationMarkers'
 import { UserAvatar } from '../../map/components/DestinationPin'
 import { circlePolygon, lineString } from '../../map/lib/geojson'
 import type { LatLng } from '../../map/types'
-import { offsetBy } from '../lib/path'
+import { cameraFrame } from '../../map/lib/camera'
 import type { SimMapEngine, SimMapProps } from './engine'
 
-/** First-person camera: eye height and how far ahead it looks (metres). */
-const EYE_M = 3
-const LOOK_AHEAD_M = 40
 const ll = (p: LatLng): [number, number] => [p.lng, p.lat]
 
 /** Simulation map on free OpenStreetMap (MapLibre + OpenFreeMap 3D buildings). */
@@ -30,14 +27,12 @@ export function SimMapOsm({ pos, first, heading, moving, avatarHeading, radius, 
         miniWalkerRef.current?.setLngLat(ll(p))
       },
       firstPerson: (p, h) => {
-        const ahead = offsetBy(p, h, LOOK_AHEAD_M)
-        map.jumpTo(map.calculateCameraOptionsFromTo(new LngLat(p.lng, p.lat), EYE_M, new LngLat(ahead.lng, ahead.lat), 1))
-        mini?.getMap().jumpTo({ center: ll(p), bearing: h })
+        map.jumpTo(cameraFrame('chase', p, h))
+        mini?.getMap().jumpTo({ center: ll(p), bearing: h, pitch: 0, zoom: 16.8 })
       },
       follow: (p, h) => map.jumpTo({ center: ll(p), ...(h !== undefined ? { bearing: h } : {}) }),
-      jump: (p) => map.jumpTo({ center: ll(p), zoom: Math.max(map.getZoom(), 16.5) }),
-      showMap: (mode, p, h) =>
-        map.easeTo({ center: ll(p), zoom: mode === '3d' ? 17.2 : 16.5, pitch: mode === '3d' ? 60 : 0, bearing: h, duration: 700 }),
+      jump: (p) => map.jumpTo({ center: ll(p), zoom: Math.max(map.getZoom(), 17) }),
+      showMap: (mode, p, h) => map.easeTo({ ...cameraFrame(mode === '3d' ? 'chase' : 'overhead', p, h), duration: 750 }),
       rotate: (deg) => map.easeTo({ bearing: map.getBearing() + deg, duration: 300 }),
       recenter: (p) => map.easeTo({ center: ll(p), duration: 400 }),
     }
@@ -74,8 +69,8 @@ export function SimMapOsm({ pos, first, heading, moving, avatarHeading, radius, 
     <>
       <Map
         id="sim"
-        initialViewState={pos ? { longitude: pos.lng, latitude: pos.lat, zoom: 18, pitch: 80 } : { longitude: 0, latitude: 20, zoom: 1.5 }}
-        maxPitch={85}
+        initialViewState={pos ? { longitude: pos.lng, latitude: pos.lat, zoom: 18.4, pitch: 55, bearing: heading } : { longitude: 0, latitude: 20, zoom: 1.5 }}
+        maxPitch={70}
         mapStyle={MAP_STYLE_URL}
         style={{ width: '100%', height: '100%' }}
         onClick={(e) => onMapClick({ lat: e.lngLat.lat, lng: e.lngLat.lng })}
@@ -86,14 +81,11 @@ export function SimMapOsm({ pos, first, heading, moving, avatarHeading, radius, 
           <>
             {overlays}
             <DestinationMarkers {...markers} />
-            {!first && (
-              <Marker ref={walkerRef} longitude={pos.lng} latitude={pos.lat} anchor="bottom" style={{ zIndex: 10 }}>
-                <div className="walker">
-                  <span className="walker-label">You (simulated)</span>
-                  <UserAvatar heading={avatarHeading} moving={moving} label="Simulated walker" />
-                </div>
-              </Marker>
-            )}
+            <Marker ref={walkerRef} longitude={pos.lng} latitude={pos.lat} anchor="center" style={{ zIndex: 10 }}>
+              <div className="walker">
+                <UserAvatar heading={first ? 0 : avatarHeading} moving={moving} label="Walker" />
+              </div>
+            </Marker>
           </>
         )}
       </Map>

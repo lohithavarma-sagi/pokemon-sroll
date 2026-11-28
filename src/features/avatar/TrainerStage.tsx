@@ -5,13 +5,14 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, OrbitControls, RoundedBox, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import type { Avatar } from "./studioAvatar";
+import { AVATAR_CAMERAS, type AvatarCameraView } from "../map/lib/camera";
 
 const TANK = "#a9d7f0";
 const DENIM = "#6d90b8";
 
-type StageProps = { avatar: Avatar };
+type StageProps = { avatar: Avatar; cameraView?: AvatarCameraView };
 
-export function TrainerStage({ avatar }: StageProps) {
+export function TrainerStage({ avatar, cameraView = "portrait" }: StageProps) {
   return (
     <div className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing">
       <WebglBoundary>
@@ -26,6 +27,7 @@ export function TrainerStage({ avatar }: StageProps) {
           <Suspense fallback={null}>
             <Trainer avatar={avatar} />
           </Suspense>
+          <CameraRig view={cameraView} />
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]}>
             <circleGeometry args={[0.95, 40]} />
             <meshStandardMaterial color="#e7d8f6" roughness={1} />
@@ -44,6 +46,40 @@ export function TrainerStage({ avatar }: StageProps) {
       </WebglBoundary>
     </div>
   );
+}
+
+function CameraRig({ view }: { view: AvatarCameraView }) {
+  const camera = useThree((state) => state.camera);
+  const size = useThree((state) => state.size);
+  const controls = useThree((state) => state.controls) as { enabled: boolean; target: THREE.Vector3; update: () => void } | null;
+  const applied = useRef(view);
+  const look = useRef(new THREE.Vector3(0, 1, 0));
+
+  useFrame((_, delta) => {
+    const frame = AVATAR_CAMERAS[view];
+    const narrow = size.width < 460 || size.height < 460;
+    const fov = frame.fov + (narrow ? 7 : 0);
+    const holding = view !== "portrait";
+    if (!holding && applied.current === "portrait") {
+      if (controls) controls.enabled = true;
+      return;
+    }
+    if (controls) controls.enabled = false;
+    const desired = new THREE.Vector3(frame.position[0], frame.position[1], frame.position[2]);
+    const desiredLook = new THREE.Vector3(frame.target[0], frame.target[1], frame.target[2]);
+    const k = 1 - Math.exp(-6 * delta);
+    camera.position.lerp(desired, k);
+    look.current.lerp(desiredLook, k);
+    if (controls) controls.target.copy(look.current);
+    camera.lookAt(look.current);
+    if (camera instanceof THREE.PerspectiveCamera) {
+      camera.fov = THREE.MathUtils.damp(camera.fov, fov, 6, delta);
+      camera.updateProjectionMatrix();
+    }
+    if (camera.position.distanceTo(desired) < 0.04) applied.current = view;
+  });
+
+  return null;
 }
 
 function Trainer({ avatar }: StageProps) {
