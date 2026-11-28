@@ -3,7 +3,7 @@ import { createDemoSave, type DemoSave } from "../data/demoData";
 import { requireSupabase } from "../lib/supabase";
 import type { AvatarConfig, GameState, OwnedCreature } from "../types";
 import { sanitizeAvatar, saveAvatarToSupabase } from "./avatarService";
-import { normalizeCollection, pickWeightedCreature } from "./collectionService";
+import { getCreatureById, normalizeCollection, pickWeightedCreature } from "./collectionService";
 import { assertValidLocation, completeDestinationInSupabase } from "./rewardService";
 import {
   assertValidGoals,
@@ -27,6 +27,7 @@ export interface GameBackend {
     latitude: number,
     longitude: number,
     accuracy: number,
+    creatureId?: string,
   ): Promise<{ creatureId: string; state: GameState }>;
   saveAvatar(avatar: AvatarConfig): Promise<GameState>;
   saveWalkingSession(distanceKm: number): Promise<GameState>;
@@ -152,11 +153,11 @@ export function createDemoBackend(): GameBackend {
       return demoSaveToState(readDemoSave());
     },
 
-    async completeDestination(destinationId, latitude, longitude, accuracy) {
+    async completeDestination(destinationId, latitude, longitude, accuracy, creatureId) {
       // Demo mode performs no real verification and grants demo-only rewards.
       assertValidLocation(destinationId, latitude, longitude, accuracy);
-      // Throws a clear message while the Scrollie catalogue is still empty.
-      const creature = pickWeightedCreature();
+      // The Scrollie shown at the checkpoint, if it is a real catalogue entry; otherwise a weighted draw.
+      const creature = (creatureId && getCreatureById(creatureId)) || pickWeightedCreature();
       const state = await update((save) => {
         const now = new Date().toISOString();
         const owned = save.collection.find((item) => item.creatureId === creature.id);
@@ -237,8 +238,8 @@ export function createSupabaseBackend(userId: string): GameBackend {
 
   return {
     load,
-    async completeDestination(destinationId, latitude, longitude, accuracy) {
-      const creatureId = await completeDestinationInSupabase(destinationId, latitude, longitude, accuracy);
+    async completeDestination(destinationId, latitude, longitude, accuracy, requestedCreature) {
+      const creatureId = await completeDestinationInSupabase(destinationId, latitude, longitude, accuracy, requestedCreature);
       return { creatureId, state: await load() };
     },
     async saveAvatar(avatar) {

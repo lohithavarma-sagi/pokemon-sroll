@@ -1,0 +1,54 @@
+/* All Trainer Studio layers share one 720×960 canvas, so they stack exactly. */
+.trainer-figure {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  pointer-events: none;
+}
+
+.trainer-figure__stack,
+.trainer-figure__stack img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  user-select: none;
+}
+
+.trainer-figure--bob .trainer-figure__stack {
+  animation: trainer-bob 0.56s ease-in-out infinite;
+}
+
+.trainer-figure--bob .trainer-figure__stack[style*="scaleX(-1)"] {
+  animation-name: trainer-bob-flipped;
+}
+
+@keyframes trainer-bob {
+  0%, 100% { translate: 0 0; rotate: -1.5deg; }
+  50% { translate: 0 -3%; rotate: 1.5deg; }
+}
+
+@keyframes trainer-bob-flipped {
+  0%, 100% { translate: 0 0; rotate: 1.5deg; }
+  50% { translate: 0 -3%; rotate: -1.5deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trainer-figure--bob .trainer-figure__stack {
+    animation: none;
+  }
+}
+
+.trainer-3d,
+.trainer-3d canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.trainer-3d__fallback {
+  width: 100%;
+  height: 100%;
+  background: url("/avatar/body/base/front.png") center bottom / contain no-repeat;
+}

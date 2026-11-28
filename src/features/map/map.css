@@ -477,3 +477,73 @@
   background: var(--accent);
   transition: width 0.4s ease;
 }
+
+/* "You" avatar: person in a blue disc, heading beam, pulse, walking bob */
+.avatar {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.avatar-beam {
+  position: absolute;
+  inset: -22px;
+  border-radius: 50%;
+  /* A 60° wedge pointing up (north); rotated to the heading. */
+  background: conic-gradient(from -30deg, rgba(28, 126, 214, 0.38) 0deg 60deg, transparent 60deg 360deg);
+  -webkit-mask: radial-gradient(circle, #000 0 55%, transparent 72%);
+  mask: radial-gradient(circle, #000 0 55%, transparent 72%);
+  transition: transform 0.4s ease-out;
+}
+
+.avatar-pulse {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: rgba(28, 126, 214, 0.3);
+  animation: pulse 2s ease-out infinite;
+}
+
+.avatar-disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #1c7ed6;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.avatar.moving .avatar-disc svg {
+  animation: walk-bob 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes walk-bob {
+  from {
+    transform: translateY(1px);
+  }
+  to {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-pulse,
+  .avatar.moving .avatar-disc svg {
+    animation: none;
+  }
+  .avatar-beam {
+    transition: none;
+  }
+}
+
+/* "Following you" state on the recenter button */
+.icon-btn.floating.following {
+  color: #1c7ed6;
+  box-shadow: 0 0 0 2px #1c7ed6, var(--shadow);
+}

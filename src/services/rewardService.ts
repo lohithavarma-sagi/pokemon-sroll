@@ -19,6 +19,7 @@ export async function completeDestinationInSupabase(
   latitude: number,
   longitude: number,
   accuracy: number,
+  requestedCreatureId?: string,
 ): Promise<string> {
   assertValidLocation(destinationId, latitude, longitude, accuracy);
   const client = requireSupabase();
@@ -27,6 +28,7 @@ export async function completeDestinationInSupabase(
     p_latitude: latitude,
     p_longitude: longitude,
     p_accuracy_m: accuracy,
+    p_creature_id: requestedCreatureId ?? null,
   });
   if (error) throw new Error(error.message || "Arrival couldn't be verified.");
   const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | undefined;

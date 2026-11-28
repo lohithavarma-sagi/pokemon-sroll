@@ -1,25 +1,32 @@
 import { Marker } from '@vis.gl/react-maplibre'
-import type { CSSProperties } from 'react'
-import { CATEGORY_INFO } from '../lib/categories'
+import type { ReactNode } from 'react'
 import type { Destination, VisitStatus } from '../types'
+import { DestinationPin } from './DestinationPin'
 
-interface Props {
+export interface MarkerState {
+  done: boolean
+  selected: boolean
+  focused: boolean
+}
+
+export interface DestinationMarkersProps {
   destinations: Destination[]
   statusOf: (id: string) => VisitStatus
   selectedId: string | null
   focusedId: string | null
   onMarkerClick: (id: string) => void
+  /** Optional custom marker art (host app); defaults to the category pin. */
+  renderMarker?: (destination: Destination, state: MarkerState) => ReactNode
 }
 
-/** Custom pins: available (category colour), completed (grey + check), selected (enlarged). */
-export function DestinationMarkers({ destinations, statusOf, selectedId, focusedId, onMarkerClick }: Props) {
+/** OpenStreetMap (MapLibre) markers: available (category colour), completed (grey + check), selected (enlarged). */
+export function DestinationMarkers({ destinations, statusOf, selectedId, focusedId, onMarkerClick, renderMarker }: DestinationMarkersProps) {
   return (
     <>
       {destinations.map((d) => {
         const done = statusOf(d.id) === 'completed'
         const selected = d.id === selectedId
-        const focusedNow = d.id === focusedId
-        const cat = CATEGORY_INFO[d.category]
+        const focused = d.id === focusedId
         return (
           <Marker
             key={d.id}
@@ -30,19 +37,13 @@ export function DestinationMarkers({ destinations, statusOf, selectedId, focused
               e.originalEvent.stopPropagation()
               onMarkerClick(d.id)
             }}
-            style={{ zIndex: selected ? 3 : focusedNow ? 2 : done ? 0 : 1 }}
+            style={{ zIndex: selected ? 3 : focused ? 2 : done ? 0 : 1 }}
           >
-            <button
-              type="button"
-              className={['pin', done && 'pin-done', selected && 'pin-selected', focusedNow && 'pin-focused']
-                .filter(Boolean)
-                .join(' ')}
-              style={{ '--pin-color': done ? '#adb5bd' : cat.color } as CSSProperties}
-              aria-label={`${d.name} (${cat.label}${done ? ', visited' : ''})`}
-            >
-              <span className="pin-icon">{cat.icon}</span>
-              {done && <span className="pin-check">✓</span>}
-            </button>
+            {renderMarker ? (
+              renderMarker(d, { done, selected, focused })
+            ) : (
+              <DestinationPin destination={d} done={done} selected={selected} focused={focused} />
+            )}
           </Marker>
         )
       })}

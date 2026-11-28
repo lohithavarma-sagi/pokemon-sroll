@@ -188,3 +188,24 @@
     bottom: calc(var(--mobile-nav-height) + var(--space-3) + env(safe-area-inset-bottom));
   }
 }
+
+/* Sky behind the map canvas: visible above the horizon in perspective views. */
+.explore-map .map-wrap {
+  background: linear-gradient(180deg, #8fd4ff 0%, #c8ecff 55%, #e7f6ff 100%);
+}
+
+/* Phones: the map gets most of the screen; the panel is a compact scrolling sheet. */
+@media (max-width: 899px) {
+  .explore-map .map-page {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .explore-map .panel {
+    max-height: 34vh;
+    padding: 12px;
+  }
+
+  .explore--navigating .explore-map .panel {
+    max-height: 22vh;
+  }
+}

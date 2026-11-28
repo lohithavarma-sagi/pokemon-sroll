@@ -63,6 +63,8 @@ export interface GameActions {
     latitude: number,
     longitude: number,
     accuracy: number,
+    /** The Scrollie shown at the checkpoint; omitted = random weighted draw. */
+    creatureId?: string,
   ) => Promise<Creature>;
 
   saveAvatar: (avatar: AvatarConfig) => Promise<void>;

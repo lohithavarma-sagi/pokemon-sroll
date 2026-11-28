@@ -1,49 +1,104 @@
+import { APIProvider } from '@vis.gl/react-google-maps'
 import { MapProvider } from '@vis.gl/react-maplibre'
-import { useState } from 'react'
+import { GOOGLE_MAPS_API_KEY, MAP_PROVIDER } from '../../shared/config'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { DestinationPanel } from './components/DestinationPanel'
 import { LocationPermissionGate } from './components/LocationPermissionGate'
-import { MapView } from './components/MapView'
+import { MapView, type MapViewExtras } from './components/MapView'
+import { MapViewGoogle } from './components/MapViewGoogle'
 import { RadiusSelector } from './components/RadiusSelector'
 import { VisitNotice } from './components/VisitNotice'
 import { useArrival, type ArrivalHandler } from './hooks/useArrival'
-import { useGeolocation, useGeoPermission } from './hooks/useGeolocation'
+import { useMovement } from './hooks/useLiveLocation'
+import { useGeolocation, useGeoPermission, type GeoState } from './hooks/useGeolocation'
 import { useNearbyDestinations } from './hooks/useNearbyDestinations'
 import { useRadius } from './hooks/useRadius'
 import { useDestinationView } from './hooks/useDestinationView'
-import { usePlacesProvider, useStepFree } from './hooks/usePlacesProvider'
+import { useStepFree } from './hooks/usePlacesProvider'
+import { useWalkingDistances } from '../navigation/useWalkingDistances'
+import { useFilteredLocation } from '../navigation/useFilteredLocation'
+import { createCheckpointProvider } from '../navigation/checkpointProvider'
+import { useCuratedCheckpoints } from '../navigation/checkpointCurator'
+import type { LocationFix } from '../navigation/types'
 import './map.css'
 
-export interface MapPageProps {
+/**
+ * Optional hooks for the host app (Pokémon Scroll). Without them the page
+ * behaves exactly as the stand-alone map feature.
+ */
+export interface MapPageProps extends MapViewExtras {
   /** Called once per verified arrival, with the position that confirmed it. */
   onArrived?: ArrivalHandler
+  /** Every location reading from the single geolocation watch (shared with walk tracking). */
+  onFix?: (fix: LocationFix) => void
+  /** Demo-walk readings; replaces device GPS only while set. */
+  locationOverride?: GeoState | null
+  /** Drawn on top of the map (navigation HUD, view toggle). */
+  overlay?: ReactNode
+  /** Shown at the top of the side/bottom panel. */
+  panelTop?: ReactNode
+  /** Increment to recentre and resume following. */
+  recenterRequest?: number
 }
 
-export function MapPage({ onArrived }: MapPageProps = {}) {
-  return (
+export function MapPage(props: MapPageProps = {}) {
+  // Google Maps when a key is configured (see MAP_PROVIDER), otherwise free OpenStreetMap.
+  return MAP_PROVIDER === 'google' ? (
+    <APIProvider apiKey={GOOGLE_MAPS_API_KEY} libraries={['marker']}>
+      <MapExperience {...props} />
+    </APIProvider>
+  ) : (
     <MapProvider>
-      <MapExperience onArrived={onArrived} />
+      <MapExperience {...props} />
     </MapProvider>
   )
 }
 
-function MapExperience({ onArrived }: MapPageProps) {
+const ActiveMapView = MAP_PROVIDER === 'google' ? MapViewGoogle : MapView
+
+function MapExperience({ onArrived, onFix, locationOverride, overlay, panelTop, recenterRequest, viewMode, route, renderUser, renderMarker }: MapPageProps) {
   const permission = useGeoPermission()
   const [locationAttempt, setLocationAttempt] = useState(0)
   // Already granted → start immediately without showing the explainer.
-  const geo = useGeolocation(locationAttempt > 0 || permission === 'granted', locationAttempt)
+  const deviceGeo = useGeolocation(locationAttempt > 0 || permission === 'granted', locationAttempt)
+  // Drift and spike filtering for real GPS; the demo walk is already clean.
+  const filteredGeo = useFilteredLocation(deviceGeo)
+  const geo = locationOverride ?? filteredGeo
+  const simulated = Boolean(locationOverride)
 
   const [radius, setRadius] = useRadius()
   const [stepFree, setStepFree] = useStepFree()
-  const provider = usePlacesProvider(stepFree)
-  const { status, error, destinations, refresh } = useNearbyDestinations({
+  // Real public places first, walkway spawns as a top-up (see checkpointProvider).
+  const provider = useMemo(() => createCheckpointProvider(stepFree), [stepFree])
+  const { status, error, destinations: nearby, refresh } = useNearbyDestinations({
     provider,
     coords: geo.coords,
     radiusM: radius,
   })
+  // Rank by real walking distance rather than straight-line distance.
+  const walkable = useWalkingDistances(nearby, geo.coords)
+  // Optional Gemini curation (via the select-checkpoints Edge Function); only reorders real places.
+  const destinations = useCuratedCheckpoints(walkable, geo.coords, radius)
   const { visits, statusOf, shown } = useDestinationView(destinations, geo.coords)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [recenterSignal, setRecenterSignal] = useState(0)
+  const [follow, setFollow] = useState(true)
+  const { heading, moving } = useMovement(geo.coords, geo.heading)
   const { progress, arrived, dismissArrived } = useArrival(geo.coords, geo.accuracy, visits, onArrived)
+
+  // Share every reading with the host (one watch for map, navigation and walk tracking).
+  const lat = geo.coords?.lat
+  const lng = geo.coords?.lng
+  useEffect(() => {
+    if (lat === undefined || lng === undefined || !onFix) return
+    onFix({ coords: { lat, lng }, accuracy: geo.accuracy, heading: geo.heading, timestamp: Date.now(), simulated })
+  }, [lat, lng, geo.accuracy]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!recenterRequest) return
+    setFollow(true)
+    setRecenterSignal((n) => n + 1)
+  }, [recenterRequest])
 
   if (!geo.coords) {
     return (
@@ -59,7 +114,7 @@ function MapExperience({ onArrived }: MapPageProps) {
   return (
     <div className="map-page">
       <div className="map-wrap">
-        <MapView
+        <ActiveMapView
           user={geo.coords}
           accuracy={geo.accuracy}
           radius={radius}
@@ -69,14 +124,32 @@ function MapExperience({ onArrived }: MapPageProps) {
           focusedId={focusedId}
           onMarkerClick={setFocusedId}
           recenterSignal={recenterSignal}
+          heading={heading}
+          moving={moving}
+          follow={follow}
+          onUserPan={() => setFollow(false)}
+          viewMode={viewMode}
+          route={route}
+          renderUser={renderUser}
+          renderMarker={renderMarker}
         />
         <div className="map-toolbar">
           <RadiusSelector value={radius} onChange={setRadius} />
-          <button className="icon-btn floating" onClick={() => setRecenterSignal((n) => n + 1)} aria-label="Recenter on me">
+          <button
+            className={follow ? 'icon-btn floating following' : 'icon-btn floating'}
+            onClick={() => {
+              setFollow(true)
+              setRecenterSignal((n) => n + 1)
+            }}
+            aria-label={follow ? 'Following you' : 'Follow me again'}
+            aria-pressed={follow}
+            title={follow ? 'Following you' : 'Follow me again'}
+          >
             ◎
           </button>
         </div>
         {status === 'loading' && <div className="map-loading">Searching nearby…</div>}
+        {overlay}
       </div>
 
       <DestinationPanel
@@ -94,7 +167,12 @@ function MapExperience({ onArrived }: MapPageProps) {
         onFocus={setFocusedId}
         stepFree={stepFree}
         onStepFreeChange={setStepFree}
-        notice={<VisitNotice progress={progress} arrived={arrived} onDismiss={dismissArrived} />}
+        notice={
+          <>
+            {panelTop}
+            <VisitNotice progress={progress} arrived={arrived} onDismiss={dismissArrived} />
+          </>
+        }
       />
     </div>
   )

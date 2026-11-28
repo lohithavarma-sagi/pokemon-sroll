@@ -94,9 +94,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
   );
 
   const completeDestination = useCallback(
-    (destinationId: string, latitude: number, longitude: number, accuracy: number) =>
+    (destinationId: string, latitude: number, longitude: number, accuracy: number, requestedCreatureId?: string) =>
       runMutation(`destination:${destinationId}`, async (active) => {
-        const { creatureId, state } = await active.completeDestination(destinationId, latitude, longitude, accuracy);
+        const { creatureId, state } = await active.completeDestination(destinationId, latitude, longitude, accuracy, requestedCreatureId);
         applyState(state);
         const creature = getCreatureOrFallback(creatureId);
         if (mounted.current) setLastDiscovery(creature);

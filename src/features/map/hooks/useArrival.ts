@@ -27,7 +27,7 @@ export function useArrival(
 ) {
   const [arrived, setArrived] = useState<Destination | null>(null)
   const startRef = useRef<{ placeId: string; distanceM: number } | null>(null)
-  // Read through a ref so a changing callback never re-triggers the arrival effect.
+  // Read through refs so a changing callback or position never re-triggers the arrival effect.
   const onArrivedRef = useRef(onArrived)
   onArrivedRef.current = onArrived
   const positionRef = useRef({ coords, accuracy })
