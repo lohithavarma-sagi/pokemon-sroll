@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -8,18 +9,20 @@ import {
   SLOTS,
   STORAGE_KEY,
   SWATCHES,
-  VIEWS,
   type Avatar,
   type Slot,
-  type View,
   chooseItem,
   itemById,
   itemsFor,
   layerSrc,
-  layersFor,
   parseAvatar,
   setColor,
 } from "@/lib/avatar";
+
+const TrainerStage = dynamic(() => import("@/components/trainer-stage").then((mod) => mod.TrainerStage), {
+  ssr: false,
+  loading: () => <div className="absolute inset-0 animate-pulse bg-[#e7f2ea]" aria-label="Loading trainer" />,
+});
 
 type Notice = { tone: "ok" | "error"; text: string } | null;
 
@@ -27,9 +30,7 @@ export function AvatarCustomizer() {
   const [avatar, setAvatar] = useState<Avatar>(DEFAULT_AVATAR);
   const [ready, setReady] = useState(false);
   const [slot, setSlot] = useState<Slot>("hair");
-  const [view, setView] = useState<View>("front");
   const [notice, setNotice] = useState<Notice>(null);
-  const [broken, setBroken] = useState<string[]>([]);
 
   useEffect(() => {
     try {
@@ -41,7 +42,6 @@ export function AvatarCustomizer() {
     }
   }, []);
 
-  const layers = layersFor(avatar, view);
   const equippedTop = itemById("top", avatar.top);
   const options = slot === "body" ? [] : itemsFor(slot);
   const selectedId = slot === "body" ? "base" : avatar[slot];
@@ -57,7 +57,6 @@ export function AvatarCustomizer() {
 
   function reset() {
     setAvatar(DEFAULT_AVATAR);
-    setBroken([]);
     setNotice({ tone: "ok", text: "Reset to the base trainer. Press Save to keep that." });
   }
 
@@ -71,7 +70,7 @@ export function AvatarCustomizer() {
               Your trainer
             </h1>
             <p className="mt-2 max-w-xl text-sm text-[#3d5644]">
-              Build the character who walks to every scroll. Hair, clothes, and extras stack on the base body.
+              Build the character who walks to every scroll. Drag the trainer to turn them. Hair sits on the head, clothes fit the body, and snacks stay in one hand.
             </p>
           </div>
           <Link
@@ -88,38 +87,10 @@ export function AvatarCustomizer() {
               {!ready ? (
                 <div className="absolute inset-0 animate-pulse bg-[#e7f2ea]" aria-label="Loading trainer" />
               ) : (
-                layers.map((layer) => (
-                  <LayerImage
-                    key={layer.key}
-                    src={layer.src}
-                    color={layer.color}
-                    label={layer.label}
-                    onError={() =>
-                      setBroken((current) => (current.includes(layer.src) ? current : [...current, layer.src]))
-                    }
-                  />
-                ))
+                <TrainerStage avatar={avatar} />
               )}
-              <div className="pointer-events-none absolute inset-x-8 bottom-4 h-8 rounded-[100%] bg-[#8ec96a]/70" />
             </div>
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              {VIEWS.map((entry) => (
-                <button
-                  key={entry.id}
-                  type="button"
-                  onClick={() => setView(entry.id)}
-                  className={`rounded-full px-3 py-2 text-sm font-semibold ${
-                    view === entry.id ? "bg-[#245033] text-white" : "bg-[#eef6e6] text-[#245033]"
-                  }`}
-                  aria-pressed={view === entry.id}
-                >
-                  {entry.label}
-                </button>
-              ))}
-            </div>
-            {broken.length > 0 && (
-              <p className="mt-3 text-sm text-[#9a3d3d]">A layer did not load. The rest of the trainer is still here.</p>
-            )}
+            <p className="mt-3 text-center text-sm font-semibold text-[#3d5644]">Drag to turn.</p>
           </section>
 
           <section className="flex flex-col rounded-[28px] bg-white/90 p-4 shadow-[0_16px_40px_rgba(40,80,40,0.08)] ring-1 ring-white sm:p-5">
@@ -196,9 +167,7 @@ export function AvatarCustomizer() {
                 })}
               </div>
               <p className="mt-2 text-xs text-[#6a7d68]">
-                {ITEMS.filter((item) => item.placeholder).length > 0
-                  ? "Grey clothes, shoes, glasses, the bow, and the backpack are stand-ins until their 3D renders are ready."
-                  : null}
+                Tee, hoodie, joggers, skirt, glasses, the bow, and the backpack are simple stand-ins. The shoes stay on the trainer. The plaid dress leaves the shorts showing.
               </p>
             </div>
 
@@ -228,43 +197,6 @@ export function AvatarCustomizer() {
         </div>
       </div>
     </main>
-  );
-}
-
-function LayerImage({
-  src,
-  color,
-  label,
-  onError,
-}: {
-  src: string;
-  color: string | null;
-  label: string;
-  onError: () => void;
-}) {
-  return (
-    <div className="absolute inset-0">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" className="absolute inset-0 h-full w-full" onError={onError} />
-      {color && (
-        <div
-          aria-hidden
-          className="absolute inset-0"
-          style={{
-            background: color,
-            mixBlendMode: "color",
-            opacity: 0.85,
-            maskImage: `url(${src})`,
-            WebkitMaskImage: `url(${src})`,
-            maskSize: "100% 100%",
-            WebkitMaskSize: "100% 100%",
-            maskRepeat: "no-repeat",
-            WebkitMaskRepeat: "no-repeat",
-          }}
-        />
-      )}
-      <span className="sr-only">{label}</span>
-    </div>
   );
 }
 

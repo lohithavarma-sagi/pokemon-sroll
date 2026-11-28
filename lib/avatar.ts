@@ -34,7 +34,6 @@ export const SLOTS: { id: Slot; label: string }[] = [
   { id: "hair", label: "Hair" },
   { id: "top", label: "Top" },
   { id: "bottom", label: "Bottom" },
-  { id: "shoes", label: "Shoes" },
   { id: "accessory", label: "Extra" },
 ];
 
@@ -63,9 +62,6 @@ export const ITEMS: Item[] = [
   { id: "hoodie", name: "Hoodie", slot: "top", placeholder: true },
   { id: "joggers", name: "Joggers", slot: "bottom", placeholder: true },
   { id: "skirt", name: "Skirt", slot: "bottom", placeholder: true },
-  { id: "sneakers", name: "Sneakers", slot: "shoes", placeholder: true },
-  { id: "boots", name: "Boots", slot: "shoes", placeholder: true },
-  { id: "sandals", name: "Sandals", slot: "shoes", placeholder: true },
   { id: "dango", name: "Dango stick", slot: "accessory", placeholder: false },
   { id: "naruto", name: "Swirl candy", slot: "accessory", placeholder: false },
   { id: "glasses", name: "Round glasses", slot: "accessory", placeholder: true },

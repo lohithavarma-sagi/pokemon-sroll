@@ -17,16 +17,8 @@ Point the dashboard button at `/customize`, or render `AvatarCustomizer` from `c
 
 Save writes the trainer to `localStorage` under `pokemon-scroll.avatar`. Reset puts the base body back and does not write until Save is pressed again.
 
-## Layers
+## Preview
 
-The preview stacks images in this order:
+The trainer is one 3D figure. Drag it to turn. The shoes are part of the trainer, so there is no shoes menu. Hair sits on the head, and the dango stick and swirl candy stay in one hand.
 
-1. Backpack, when that extra is chosen
-2. Base body
-3. Pants or skirt
-4. Shirt or dress
-5. Shoes
-6. Hairstyle
-7. Other accessories
-
-The plaid dress covers both top and bottom. Front, side, and back use the 3D turnarounds. Grey clothes, shoes, glasses, the bow, and the backpack are stand-ins until those renders exist.
+The plaid dress is short enough that the denim shorts still show underneath. Picking a separate bottom takes the dress off. Tee, hoodie, joggers, skirt, glasses, the bow, and the backpack are simple stand-in shapes. The option pictures still use the original turnaround art.
