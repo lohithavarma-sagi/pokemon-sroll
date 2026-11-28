@@ -6,10 +6,20 @@ Scrollies is a website and Chrome extension that gamifies taking breaks from Ins
 
 ```bash
 npm install
-cp .env.example .env.local   # then add your Google Maps key and Map ID
 npm run dev                  # http://localhost:5173
 npm test
 ```
+
+Everything runs on free, keyless OpenStreetMap services: no API keys, no billing.
+
+| Purpose | Service |
+| --- | --- |
+| Map tiles (with 3D buildings) | [OpenFreeMap](https://openfreemap.org) via MapLibre GL |
+| Places, walkways, Cozy World buildings | [Overpass API](https://overpass-api.de) |
+| Walking routes | [OSRM foot profile](https://routing.openstreetmap.de) (FOSSGIS) |
+| Address search (Cozy World) | [Nominatim](https://nominatim.org) |
+
+All are public, fair-use services, so the app caches results and keeps requests low. Map data © OpenStreetMap contributors.
 
 ## Structure
 
@@ -18,6 +28,8 @@ src/
   app/              App shell, routing and navigation
   features/map/     Interactive map and destination discovery (see its README)
   shared/           Config and the visit store that features share
+public/
+  cozy-world.html   Standalone cozy 3D town built from OpenStreetMap (open at /cozy-world.html)
 ```
 
 Each new feature goes in its own folder under `src/features/<name>/`, with a route in `src/app/App.tsx`.

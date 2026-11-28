@@ -32,6 +32,7 @@ export const EXCLUDED_TYPES = new Set([
   'casino',
   'parking',
   'gas_station',
+  'private',
 ])
 
 export function isSuitable(place: RawPlace): boolean {

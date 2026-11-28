@@ -1,27 +1,32 @@
 # Map & destination discovery
 
-This feature shows a real, interactive Google Map with the user's location and nearby public destinations (parks, libraries, community spaces, trails, squares) within a radius the user picks: 100 m, 250 m (default) or 500 m. Users can select a destination, read its info card, open walking directions and start a visit.
+This feature shows an interactive map with the user's location and nearby destinations within a radius the user picks: 100 m, 250 m (default) or 500 m. Users can select a destination, read its info card, open walking directions and start a visit.
 
-## Setup (one time)
+Everything is free and keyless (OpenStreetMap-based). There is nothing to set up.
 
-1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable billing. There is a monthly free credit.
-2. Enable **Maps JavaScript API** and **Places API (New)**.
-3. Go to **Credentials → Create API key**, then restrict it:
-   - **Application restriction**: HTTP referrers, `http://localhost:5173/*` plus our deployed domain.
-   - **API restriction**: Maps JavaScript API and Places API (New).
-4. Go to **Map Management → Create Map ID** (JavaScript, Vector). Advanced Markers need a Map ID.
-5. Copy `.env.example` to `.env.local` and fill in `VITE_GOOGLE_MAPS_API_KEY` and `VITE_GOOGLE_MAP_ID`. `.env.local` is gitignored, so never commit the key.
-6. Set a budget alert under **Billing → Budgets & alerts**.
+| Piece | Service | Code |
+| --- | --- | --- |
+| Map | MapLibre GL + OpenFreeMap "liberty" style (has 3D buildings) | [MapView.tsx](components/MapView.tsx) |
+| Random spawns | Overpass: public walkways to snap spawns onto | [spawnProvider.ts](services/spawnProvider.ts) |
+| Public places (optional) | Overpass: parks, libraries, squares, … | [placesProvider.ts](services/placesProvider.ts) |
+| Walking directions link | openstreetmap.org directions (OSRM foot) | [directions.ts](lib/directions.ts) |
 
-Without a key, `/map` shows a "Map not configured" message instead of crashing.
+Overpass, OSRM and Nominatim are public fair-use services. Requests are serialised, cached for 20 minutes, and only made when the radius changes, the user moves more than 50 m, or taps Refresh. If an Overpass server is busy, the next public instance is tried, then it backs off.
+
+## Destinations: random spawns (default)
+
+Scrollies spawn at random spots anywhere in the radius, not at well-known landmarks. `DESTINATION_SOURCE` in [config.ts](../../shared/config.ts) switches to `'places'` for real public places instead.
+
+- The world is split into ~100 m cells. About 70% of cells hold one spawn at a pseudo-random point seeded by the cell and the date. Spawns stay put while you walk, are the same for everyone, and move every day.
+- Each point is snapped to the nearest public walkway from OpenStreetMap: footpaths, pedestrian streets, residential and local streets. Motorways, private ways (`access=private`), `foot=no` and driveways are never used. Points with no walkway within 40 m are dropped.
+- Nothing spawns within 40 m of the user, so arrival always needs a walk. At most 16 spawns show, chosen spread across the whole radius.
 
 ## How discovery works
 
 1. `useGeolocation` watches the browser's real position. If permission was not already granted, an explainer appears first. Locations are never faked.
-2. `useNearbyDestinations` searches **around the user's position only**, never the map viewport. It runs on the first fix, when the radius changes, when the user moves more than 50 m, or when the user taps Refresh.
-3. `createGooglePlacesProvider` calls `Place.searchNearby` with a hard `locationRestriction` circle, `rankPreference: DISTANCE`, and only the fields we use.
-4. `toDestinations` drops closed places and restricted or private types (schools, military, government, cemeteries, golf courses and so on). It drops anything beyond the radius again as a second guard, then sorts closest first. Coordinates always come from the provider.
-5. Results are cached for 20 minutes, in memory and in `sessionStorage`, keyed by roughly 110 m location cells and the radius.
+2. `useNearbyDestinations` searches **around the user's position only**, never the map viewport.
+3. The provider (spawns or places) returns candidates with real coordinates from OpenStreetMap.
+4. `toDestinations` drops closed, private and restricted places (schools, military, government, cemeteries, golf courses and so on). It drops anything beyond the radius again as a second guard, then sorts closest first.
 
 If nothing is found, the user sees **Refresh**, **Expand to the next radius** and some other ideas. The radius never expands automatically.
 
@@ -46,4 +51,4 @@ To verify arrival, use `isWithinArrivalRadius(userCoords, dest.location, accurac
 ## Testing
 
 - `npm test` runs unit tests for distance, filtering, the cache, the visit store and the directions URL, plus component and hook tests.
-- To test manually, run `npm run dev` with a key and open `/map`. To try other locations, use Chrome DevTools → **More tools → Sensors → Location**. A location in the middle of a lake is a good way to see the empty state.
+- To test manually, run `npm run dev` and open `/map`. To try other locations, use Chrome DevTools → **More tools → Sensors → Location**. A location in the middle of a lake is a good way to see the empty state.

@@ -14,6 +14,7 @@ export type DestinationCategory =
   | 'square'
   | 'garden'
   | 'playground'
+  | 'spawn'
   | 'other'
 
 export type VisitStatus = 'available' | 'completed'

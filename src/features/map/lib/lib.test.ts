@@ -41,20 +41,17 @@ describe('categorize', () => {
 })
 
 describe('buildWalkingDirectionsUrl', () => {
-  const dest = { id: 'ChIJabc', location: { lat: 43.66, lng: -79.39 } } as Destination
+  const dest = { id: 'spawn:1', location: { lat: 43.66, lng: -79.39 } } as Destination
 
-  it('builds a Google Maps walking URL with origin and place id', () => {
+  it('builds an OpenStreetMap walking directions URL', () => {
     const url = new URL(buildWalkingDirectionsUrl({ lat: 43.65, lng: -79.38 }, dest))
-    expect(url.origin + url.pathname).toBe('https://www.google.com/maps/dir/')
-    expect(url.searchParams.get('api')).toBe('1')
-    expect(url.searchParams.get('origin')).toBe('43.65,-79.38')
-    expect(url.searchParams.get('destination')).toBe('43.66,-79.39')
-    expect(url.searchParams.get('destination_place_id')).toBe('ChIJabc')
-    expect(url.searchParams.get('travelmode')).toBe('walking')
+    expect(url.origin + url.pathname).toBe('https://www.openstreetmap.org/directions')
+    expect(url.searchParams.get('engine')).toBe('fossgis_osrm_foot')
+    expect(url.searchParams.get('route')).toBe('43.65,-79.38;43.66,-79.39')
   })
 
-  it('omits origin when unknown', () => {
-    expect(new URL(buildWalkingDirectionsUrl(null, dest)).searchParams.has('origin')).toBe(false)
+  it('leaves the origin blank when unknown', () => {
+    expect(new URL(buildWalkingDirectionsUrl(null, dest)).searchParams.get('route')).toBe(';43.66,-79.39')
   })
 })
 

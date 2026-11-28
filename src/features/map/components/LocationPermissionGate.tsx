@@ -51,7 +51,7 @@ export function LocationPermissionGate({ permission, status, error, onEnable }: 
     <div className="gate">
       <h2>Find places to walk to</h2>
       <p>
-        Scrollies shows nearby parks, libraries and other public places. Walk to one to unlock a Reel and collect a
+        Scrollies hide at random spots on public streets near you. Walk to one to unlock a Reel and collect a
         Scrollie.
       </p>
       <p className="muted">

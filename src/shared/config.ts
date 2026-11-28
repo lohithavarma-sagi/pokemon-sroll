@@ -17,5 +17,23 @@ export const DESTINATION_CACHE_TTL_MS = 20 * 60 * 1000
 /** Base arrival radius; GPS accuracy is added on top (capped). */
 export const ARRIVAL_RADIUS_M = 35
 
-export const GOOGLE_MAPS_API_KEY: string = import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? ''
-export const GOOGLE_MAP_ID: string = import.meta.env.VITE_GOOGLE_MAP_ID || 'DEMO_MAP_ID'
+/**
+ * Where destinations come from:
+ * - 'spawns': random Scrollie spawns anywhere in the radius, snapped to public walkways (default)
+ * - 'places': OpenStreetMap public destinations (parks, libraries, squares, …)
+ */
+export const DESTINATION_SOURCE: 'spawns' | 'places' = 'spawns'
+
+// ---- Free, keyless services (all OpenStreetMap-based). No billing anywhere. ----
+
+/** Vector map style with 3D buildings. OpenFreeMap: free, no key, no usage limits. */
+export const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty'
+
+/**
+ * OpenStreetMap data queries, tried in order. Free public instances with fair-use limits
+ * (~10k queries/day), so results are cached and requests are serialised.
+ */
+export const OVERPASS_URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']
+
+/** Walking routes. FOSSGIS OSRM foot profile (the one openstreetmap.org uses): fair use. */
+export const OSRM_FOOT_URL = 'https://routing.openstreetmap.de/routed-foot/route/v1/foot'

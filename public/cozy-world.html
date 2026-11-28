@@ -1,0 +1,1178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Cozy World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet" />
+<style>
+  /* Layout: full-bleed 3D canvas; floating cream cards (top search bar, right toggles, bottom help + attribution). */
+  :root {
+    --cream: #fff8e7;
+    --cream-2: #f8ecd0;
+    --brown: #7a5232;
+    --brown-soft: #b48a5e;
+    --ink: #4a3424;
+    --leaf: #5fb35a;
+    --leaf-dark: #3f8a3b;
+    --sky: #7cc7ee;
+    --press: #d9c096;
+    --display: 'Baloo 2', 'Nunito', ui-rounded, system-ui, sans-serif;
+    --body: 'Nunito', ui-rounded, system-ui, sans-serif;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #cfeeff; color: var(--ink); font: 15px/1.4 var(--body); }
+  canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  .card {
+    background: var(--cream);
+    border: 3px solid var(--brown);
+    border-radius: 22px;
+    box-shadow: 0 5px 0 var(--press), 0 10px 24px rgba(74, 52, 36, 0.18);
+  }
+  .pill {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 38px; padding: 0 16px;
+    border: 3px solid var(--brown); border-radius: 999px;
+    background: var(--cream); color: var(--ink);
+    font: 800 0.92rem var(--body); cursor: pointer;
+    box-shadow: 0 3px 0 var(--press);
+    transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s;
+    white-space: nowrap;
+  }
+  .pill:hover { background: #fffdf5; }
+  .pill:active { transform: translateY(3px); box-shadow: 0 0 0 var(--press); }
+  .pill.go { background: var(--leaf); border-color: var(--leaf-dark); color: #fff; box-shadow: 0 3px 0 var(--leaf-dark); }
+  .pill.go:hover { background: #69c063; }
+  .pill:disabled { opacity: 0.55; cursor: default; }
+  .pill:focus-visible, input:focus-visible, button:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+
+  .seg { display: inline-flex; padding: 3px; gap: 2px; border: 3px solid var(--brown); border-radius: 999px; background: var(--cream-2); }
+  .seg button {
+    min-height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent;
+    font: 800 0.85rem var(--body); color: var(--brown); cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--brown); color: var(--cream); }
+
+  input[type="search"] {
+    min-height: 40px; padding: 0 14px; min-width: 0;
+    border: 3px solid var(--brown-soft); border-radius: 999px; background: #fff;
+    font: 700 0.95rem var(--body); color: var(--ink);
+  }
+  input::placeholder { color: #b49a7c; }
+
+  #topbar {
+    position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    width: min(760px, calc(100% - 24px));
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; z-index: 5;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font: 800 1.35rem/1 var(--display); color: var(--brown); padding: 0 4px; }
+  .brand .leaf { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50% 50% 50% 8px; background: var(--leaf); color: #fff; font-size: 1rem; transform: rotate(-12deg); border: 2px solid var(--leaf-dark); }
+  .searchWrap { position: relative; flex: 1 1 320px; min-width: 0; display: flex; }
+  #searchForm { display: flex; gap: 6px; align-items: center; flex: 1; min-width: 0; }
+  #searchForm input { flex: 1; }
+  #results { position: absolute; top: calc(100% + 8px); left: 0; right: 0; margin: 0; padding: 6px; list-style: none; z-index: 6; max-height: 50vh; overflow-y: auto; }
+  #results li button { display: block; width: 100%; text-align: left; padding: 8px 12px; border: 0; border-radius: 14px; background: transparent; font: 700 0.9rem var(--body); color: var(--ink); cursor: pointer; }
+  #results li button:hover, #results li button:focus-visible { background: var(--cream-2); }
+  #results li small { display: block; color: var(--brown-soft); font-weight: 700; }
+
+  #presets { position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 80px); left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; z-index: 4; width: min(760px, calc(100% - 24px)); }
+  #presets .pill { min-height: 34px; font-size: 0.85rem; }
+
+  #panel { position: fixed; right: max(12px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); padding: 14px; display: grid; gap: 10px; z-index: 4; }
+  #panel .row { display: grid; gap: 4px; }
+  #panel .label { font: 800 0.72rem var(--body); text-transform: uppercase; letter-spacing: 0.08em; color: var(--brown-soft); }
+
+  #help { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); padding: 10px 14px; max-width: 330px; z-index: 4; font-size: 0.85rem; }
+  #help h3 { margin: 0 0 4px; font: 800 1rem var(--display); color: var(--brown); }
+  #help p { margin: 0; }
+  kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; margin: 0 1px; border: 2px solid var(--brown-soft); border-bottom-width: 3px; border-radius: 7px; background: #fff; font: 800 0.75rem/1.4 var(--body); text-align: center; }
+  #attrib { position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); max-width: min(520px, 60%); padding: 4px 10px; border-radius: 10px; background: rgba(255, 248, 231, 0.9); font-size: 0.72rem; line-height: 1.35; color: #5b4636; z-index: 4; text-align: right; }
+  #attrib a { color: inherit; }
+
+  #loading, #toast { position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 128px); left: 50%; transform: translateX(-50%); padding: 6px 14px 6px 8px; display: flex; align-items: center; gap: 8px; z-index: 4; font-weight: 800; color: var(--brown); }
+  #toast { padding: 8px 14px; top: calc(max(12px, env(safe-area-inset-top)) + 176px); }
+  .leafSpin { width: 22px; height: 22px; border-radius: 50% 50% 50% 4px; background: var(--leaf); border: 2px solid var(--leaf-dark); animation: spin 1.1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #banner { position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 128px); left: 50%; transform: translateX(-50%); padding: 10px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; z-index: 5; font-weight: 800; }
+
+  #message { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(500px, calc(100% - 32px)); max-height: 70vh; overflow-y: auto; padding: 20px 22px; z-index: 6; }
+  #message h2 { margin: 0 0 6px; font: 800 1.45rem/1.15 var(--display); color: var(--brown); text-wrap: balance; }
+  #message p { margin: 6px 0; }
+  #message .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+  #crosshair { position: fixed; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: rgba(255, 255, 255, 0.9); box-shadow: 0 0 0 2px rgba(122, 82, 50, 0.6); z-index: 3; pointer-events: none; }
+
+  [hidden] { display: none !important; }
+
+  @media (max-width: 760px) {
+    #presets { top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 120px); }
+    #panel { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); right: max(12px, env(safe-area-inset-right)); transform: none; padding: 10px; gap: 6px; }
+    #panel .seg button { padding: 0 8px; font-size: 0.78rem; }
+    #help { display: none; }
+    #attrib { bottom: auto; top: calc(max(12px, env(safe-area-inset-top)) + 130px); max-width: 70%; }
+    #loading, #banner, #toast { top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 170px); }
+  }
+  @media (prefers-reduced-motion: reduce) { .leafSpin { animation-duration: 3s; } }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.187.0/examples/jsm/",
+    "@mapbox/vector-tile": "https://esm.sh/@mapbox/vector-tile@2.0.3",
+    "pbf": "https://esm.sh/pbf@4.0.1"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="scene" aria-label="3D world view"></canvas>
+
+<header id="topbar" class="card">
+  <div class="brand"><span class="leaf" aria-hidden="true">✿</span>Cozy World</div>
+  <div class="searchWrap">
+    <form id="searchForm" autocomplete="off" role="search">
+      <label for="searchInput" hidden>Search for a place</label>
+      <input id="searchInput" type="search" placeholder="Search any address, city or landmark…" />
+      <button type="submit" class="pill go" id="searchBtn">Search</button>
+    </form>
+    <ul id="results" class="card" hidden></ul>
+  </div>
+</header>
+
+<nav id="presets" aria-label="Quick jump">
+  <button class="pill" data-preset="shibuya">Shibuya Crossing</button>
+  <button class="pill" data-preset="eiffel">Eiffel Tower</button>
+  <button class="pill" data-preset="central">Central Park</button>
+  <button class="pill" data-preset="local">My neighbourhood</button>
+</nav>
+
+<aside id="panel" class="card" aria-label="World settings">
+  <div class="row"><span class="label">View</span>
+    <div class="seg" id="segView"><button data-v="map" aria-pressed="true">Map</button><button data-v="street" aria-pressed="false">Street</button></div></div>
+  <div class="row"><span class="label">World</span>
+    <div class="seg" id="segWorld"><button data-v="flat" aria-pressed="true">Flat</button><button data-v="roll" aria-pressed="false">Rolling</button></div></div>
+  <div class="row"><span class="label">Light</span>
+    <div class="seg" id="segLight"><button data-v="day" aria-pressed="true">Day</button><button data-v="sunset" aria-pressed="false">Sunset</button><button data-v="night" aria-pressed="false">Night</button></div></div>
+  <div class="row"><span class="label">Sound</span>
+    <div class="seg" id="segSound"><button data-v="on" aria-pressed="true">On</button><button data-v="off" aria-pressed="false">Off</button></div></div>
+</aside>
+
+<section id="help" class="card" aria-live="polite">
+  <h3 id="helpTitle">Map view</h3>
+  <p id="helpText">Drag to rotate · right-drag to pan · scroll to zoom.</p>
+</section>
+
+<div id="loading" class="card" hidden><span class="leafSpin" aria-hidden="true"></span><span id="loadingText">Growing the town…</span></div>
+<div id="toast" class="card" hidden></div>
+<div id="banner" class="card" hidden><span>Click a street to drop in</span><button class="pill" id="dropCenter">Drop at centre</button><button class="pill" id="dropCancel">Cancel</button></div>
+<div id="crosshair" hidden></div>
+<div id="message" class="card" role="dialog" aria-live="polite"></div>
+
+<footer id="attrib">
+  Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL) · Tiles <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © OpenMapTiles · Search by Nominatim
+</footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { VectorTile } from '@mapbox/vector-tile';
+import Pbf from 'pbf';
+
+const $ = (s) => document.querySelector(s);
+const DEG = Math.PI / 180;
+const CELL = 500;           // metres per map-data chunk
+const KEEP = 2;             // chunks kept around the focus (Chebyshev distance)
+const EYE = 1.65;
+const PRESETS = {
+  shibuya: { name: 'Shibuya Crossing', lat: 35.65952, lon: 139.70054 },
+  eiffel: { name: 'Eiffel Tower', lat: 48.85837, lon: 2.29448 },
+  central: { name: 'Central Park', lat: 40.77850, lon: -73.96654 },
+};
+
+// ---------------------------------------------------------------- sound (synthesized, no assets)
+let actx = null;
+let soundOn = true;
+function audio() {
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function blip(freq = 660, dur = 0.12, type = 'sine', vol = 0.12, slide = 1.4) {
+  if (!soundOn) return;
+  try {
+    const a = audio(); const t = a.currentTime;
+    const o = a.createOscillator(); const g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.03);
+  } catch { /* audio unavailable */ }
+}
+function chime() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => blip(f, 0.28, 'triangle', 0.1, 1.0), i * 85)); }
+function footstep() {
+  if (!soundOn) return;
+  try {
+    const a = audio(); const len = Math.floor(a.sampleRate * 0.07);
+    const buf = a.createBuffer(1, len, a.sampleRate); const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    const src = a.createBufferSource(); src.buffer = buf;
+    const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 700 + Math.random() * 300;
+    const g = a.createGain(); g.gain.value = 0.18;
+    src.connect(f).connect(g).connect(a.destination); src.start();
+  } catch { /* ignore */ }
+}
+document.addEventListener('click', (e) => { if (e.target.closest('button')) blip(720, 0.09, 'sine', 0.08, 1.5); });
+
+// ---------------------------------------------------------------- renderer / scene / lights
+const canvas = $('#scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0xdff3ff, 0.0016);
+const camera = new THREE.PerspectiveCamera(55, 1, 0.5, 8000);
+camera.position.set(0, 240, 300);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 30;
+controls.maxDistance = 1100;
+controls.maxPolarAngle = 1.32;
+controls.screenSpacePanning = false;
+
+const hemi = new THREE.HemisphereLight(0xfff6e0, 0xb9b2ff, 1.2);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1cf, 2.2);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -280, right: 280, top: 280, bottom: -280, near: 10, far: 1600 });
+// Small biases keep shadows attached to trunks and walls (a large normalBias makes trees look like they float).
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.12;
+scene.add(sun, sun.target);
+
+// Shared uniforms: every cozy material references these, so one update restyles the town.
+const U = {
+  uCurve: { value: 0 },
+  uCamFwd: { value: new THREE.Vector2(0, -1) },
+  uTime: { value: 0 },
+  uWindowGlow: { value: 0 },
+};
+
+// 3-band toon ramp.
+const ramp = new THREE.DataTexture(new Uint8Array([95, 175, 255]), 3, 1, THREE.RedFormat);
+ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
+ramp.generateMipmaps = false;
+ramp.needsUpdate = true;
+
+const PROJECT_VERTEX = /* glsl */`
+  vec4 cozyLocal = vec4( transformed, 1.0 );
+  #ifdef USE_INSTANCING
+    cozyLocal = instanceMatrix * cozyLocal;
+  #endif
+  vec4 mvPosition = modelMatrix * cozyLocal;
+  vWPos = mvPosition.xyz;
+  vWNormal = normalize( ( modelMatrix * vec4( objectNormal, 0.0 ) ).xyz );
+  // Rolling horizon: sink geometry with the square of its distance along the view axis (barrel world).
+  vec3 cozyRel = mvPosition.xyz - cameraPosition;
+  float cozyFwd = dot( cozyRel.xz, uCamFwd );
+  mvPosition.y -= uCurve * cozyFwd * cozyFwd;
+  mvPosition = viewMatrix * mvPosition;
+  gl_Position = projectionMatrix * mvPosition;
+`;
+const FRAG_HEAD = /* glsl */`
+  uniform float uTime; uniform float uWindowGlow;
+  varying vec3 vWPos; varying vec3 vWNormal;
+  float cozyHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+  float cozyNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
+    return mix( mix( cozyHash( i ), cozyHash( i + vec2( 1, 0 ) ), f.x ), mix( cozyHash( i + vec2( 0, 1 ) ), cozyHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }
+  // Soft grass patches in world space. Ground, lawns, parks and woods all use the same pattern, so their edges blend.
+  vec3 cozyGrass( vec3 c ) {
+    float green = smoothstep( 0.02, 0.1, c.g - max( c.r, c.b ) );   // only green surfaces (not roads or plazas)
+    float n = cozyNoise( vWPos.xz * 0.045 ) * 0.6 + cozyNoise( vWPos.xz * 0.35 ) * 0.3 + cozyNoise( vWPos.xz * 2.1 ) * 0.1;
+    return c * mix( 1.0, 0.84 + 0.3 * n, green );
+  }
+  // Windows painted onto walls: x = mask, y = "this window's light is on at night".
+  vec2 cozyWindows() {
+    vec3 n = normalize( vWNormal );
+    if ( abs( n.y ) > 0.5 || vWPos.y < 1.4 ) return vec2( 0.0 );
+    float along = abs( n.x ) > abs( n.z ) ? vWPos.z : vWPos.x;
+    float fy = fract( vWPos.y / 3.2 ), fx = fract( along / 2.8 );
+    float m = step( 0.34, fy ) * step( fy, 0.8 ) * step( 0.22, fx ) * step( fx, 0.78 );
+    float lit = step( 0.42, cozyHash( vec2( floor( along / 2.8 ), floor( vWPos.y / 3.2 ) ) + floor( n.xz * 3.0 ) ) );
+    return vec2( m, lit );
+  }
+`;
+
+function cozify(mat, variant) {
+  mat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, U);
+    // MeshBasicMaterial only computes objectNormal behind an envmap/skinning guard; unlit decals just face up.
+    const project = mat.isMeshBasicMaterial ? PROJECT_VERTEX.replace(/vWNormal = .*;/, 'vWNormal = vec3( 0.0, 1.0, 0.0 );') : PROJECT_VERTEX;
+    s.vertexShader = 'uniform float uCurve;\nuniform vec2 uCamFwd;\nvarying vec3 vWPos;\nvarying vec3 vWNormal;\n' +
+      s.vertexShader.replace('#include <project_vertex>', project);
+    let f = FRAG_HEAD + s.fragmentShader;
+    if (variant === 'flat' || variant === 'ground' || variant === 'tuft') {
+      f = f.replace('#include <color_fragment>', `#include <color_fragment>
+        diffuseColor.rgb = cozyGrass( diffuseColor.rgb );`);
+    } else if (variant === 'building') {
+      f = f.replace('#include <color_fragment>', `#include <color_fragment>
+        vec2 cozyWin = cozyWindows();
+        diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.55, 0.72, 0.9 ), cozyWin.x * 0.5 * ( 1.0 - uWindowGlow * 0.6 ) );`);
+      f = f.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += cozyWin.x * cozyWin.y * uWindowGlow * vec3( 1.0, 0.72, 0.36 ) * 1.4;`);
+    } else if (variant === 'water') {
+      f = f.replace('#include <color_fragment>', `#include <color_fragment>
+        float cozyWave = sin( vWPos.x * 0.18 + uTime * 1.3 ) * sin( vWPos.z * 0.15 - uTime * 1.1 );
+        diffuseColor.rgb += smoothstep( 0.82, 1.0, cozyWave ) * 0.22;`);
+    }
+    s.fragmentShader = f;
+  };
+  mat.customProgramCacheKey = () => `cozy-${variant}`;
+  return mat;
+}
+const toon = (variant, extra = {}) => cozify(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, ...extra }), variant);
+const MAT = {
+  building: toon('building'),
+  flat: toon('flat', { side: THREE.DoubleSide }),
+  water: toon('water', { side: THREE.DoubleSide }),
+  tree: cozify(new THREE.MeshToonMaterial({ gradientMap: ramp }), 'tree'), // colours come from instanceColor
+  trunk: cozify(new THREE.MeshToonMaterial({ color: 0x9c6b45, gradientMap: ramp }), 'trunk'),
+  tuft: cozify(new THREE.MeshToonMaterial({ gradientMap: ramp }), 'tuft'), // grass clumps, instanceColor
+  blob: cozify(new THREE.MeshBasicMaterial({ color: 0x35512a, transparent: true, opacity: 0.32, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, alphaMap: softDisc() }), 'blob'),
+};
+
+/** Radial falloff used for the soft contact shadow under each tree. */
+function softDisc() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, '#fff'); grad.addColorStop(0.45, '#bbb'); grad.addColorStop(1, '#000');
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
+// Ground: a big soft lawn, the same family of greens as parks and grass so edges blend.
+const ground = new THREE.Mesh(new THREE.CircleGeometry(6000, 64).rotateX(-Math.PI / 2), cozify(new THREE.MeshToonMaterial({ color: 0xacd987, gradientMap: ramp }), 'ground'));
+ground.receiveShadow = true;
+scene.add(ground);
+
+// ---------------------------------------------------------------- sky dome
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(1, 48, 24),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+    uniforms: {
+      uZenith: { value: new THREE.Color('#7ec8f2') }, uHorizon: { value: new THREE.Color('#dff3ff') },
+      uCloud: { value: new THREE.Color('#ffffff') }, uSunDir: { value: new THREE.Vector3(0.5, 0.9, 0.35).normalize() },
+      uSunColor: { value: new THREE.Color('#fff1cf') }, uNight: { value: 0 }, uTime: U.uTime,
+    },
+    vertexShader: /* glsl */`
+      varying vec3 vDir;
+      void main() { vDir = normalize( position ); vec4 p = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); gl_Position = p.xyww; }`,
+    fragmentShader: /* glsl */`
+      uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uCloud; uniform vec3 uSunDir; uniform vec3 uSunColor;
+      uniform float uNight; uniform float uTime; varying vec3 vDir;
+      float hash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+      float noise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
+        return mix( mix( hash( i ), hash( i + vec2( 1, 0 ) ), f.x ), mix( hash( i + vec2( 0, 1 ) ), hash( i + vec2( 1, 1 ) ), f.x ), f.y ); }
+      float fbm( vec2 p ) { float v = 0.0, a = 0.5; for ( int i = 0; i < 4; i++ ) { v += a * noise( p ); p *= 2.03; a *= 0.5; } return v; }
+      void main() {
+        vec3 d = normalize( vDir );
+        float h = d.y;
+        vec3 col = mix( uHorizon, uZenith, pow( smoothstep( -0.02, 0.65, h ), 0.85 ) );
+        float s = max( dot( d, normalize( uSunDir ) ), 0.0 );
+        col += uSunColor * ( smoothstep( 0.9975, 0.999, s ) * 0.9 + pow( s, 10.0 ) * 0.22 );
+        vec2 cp = d.xz / ( h + 0.25 ) * 1.6 + vec2( uTime * 0.01, 0.0 );
+        float cl = smoothstep( 0.56, 0.66, fbm( cp ) );
+        col = mix( col, uCloud, cl * smoothstep( 0.03, 0.3, h ) * 0.85 );
+        if ( uNight > 0.01 ) {
+          float star = step( 0.9965, hash( floor( d.xz / ( abs( h ) + 0.4 ) * 220.0 ) ) ) * smoothstep( 0.05, 0.3, h );
+          col += vec3( star ) * uNight;
+        }
+        gl_FragColor = vec4( col, 1.0 );
+        #include <colorspace_fragment>
+      }`,
+  }),
+);
+sky.frustumCulled = false;
+sky.renderOrder = -1;
+scene.add(sky);
+
+// ---------------------------------------------------------------- lighting presets
+const LIGHTS = {
+  day: { sun: [0.5, 0.9, 0.35], sunColor: '#fff1cf', sunI: 2.2, hemiSky: '#fff6e0', hemiGround: '#b9b2ff', hemiI: 1.2, zenith: '#7ec8f2', horizon: '#dff3ff', cloud: '#ffffff', night: 0, glow: 0 },
+  sunset: { sun: [-0.8, 0.3, 0.4], sunColor: '#ffa36b', sunI: 2.0, hemiSky: '#ffd2b0', hemiGround: '#9d86e0', hemiI: 1.0, zenith: '#6f72c9', horizon: '#ffbe95', cloud: '#ffd9c7', night: 0, glow: 0.45 },
+  night: { sun: [0.3, 0.8, -0.5], sunColor: '#b9c6ff', sunI: 0.55, hemiSky: '#6b78c8', hemiGround: '#2c2f66', hemiI: 0.75, zenith: '#141a3d', horizon: '#3b4282', cloud: '#5b6098', night: 1, glow: 1 },
+};
+const LT = { sun: new THREE.Vector3(), sunColor: new THREE.Color(), sunI: 0, hemiSky: new THREE.Color(), hemiGround: new THREE.Color(), hemiI: 0, zenith: new THREE.Color(), horizon: new THREE.Color(), cloud: new THREE.Color(), night: 0, glow: 0 };
+const sunDir = new THREE.Vector3(0.5, 0.9, 0.35).normalize();
+function setLight(name, instant = false) {
+  const p = LIGHTS[name];
+  LT.sun.set(...p.sun).normalize();
+  for (const k of ['sunColor', 'hemiSky', 'hemiGround', 'zenith', 'horizon', 'cloud']) LT[k].set(p[k]);
+  LT.sunI = p.sunI; LT.hemiI = p.hemiI; LT.night = p.night; LT.glow = p.glow;
+  if (instant) stepLight(1);
+}
+function stepLight(k) {
+  const su = sky.material.uniforms;
+  sunDir.lerp(LT.sun, k).normalize();
+  su.uSunDir.value.copy(sunDir);
+  sun.color.lerp(LT.sunColor, k); su.uSunColor.value.copy(sun.color);
+  sun.intensity += (LT.sunI - sun.intensity) * k;
+  hemi.color.lerp(LT.hemiSky, k); hemi.groundColor.lerp(LT.hemiGround, k);
+  hemi.intensity += (LT.hemiI - hemi.intensity) * k;
+  su.uZenith.value.lerp(LT.zenith, k); su.uHorizon.value.lerp(LT.horizon, k); su.uCloud.value.lerp(LT.cloud, k);
+  su.uNight.value += (LT.night - su.uNight.value) * k;
+  U.uWindowGlow.value += (LT.glow - U.uWindowGlow.value) * k;
+  scene.fog.color.copy(su.uHorizon.value);
+  renderer.setClearColor(su.uHorizon.value);
+}
+setLight('day', true);
+
+// ---------------------------------------------------------------- projection (local metres around the chosen place)
+const M_LAT = 110540;
+let origin = null; // { lat, lon, name }
+let kx = 111320;
+const toXZ = (lat, lon) => [(lon - origin.lon) * kx, -(lat - origin.lat) * M_LAT];
+const toLatLon = (x, z) => ({ lat: origin.lat - z / M_LAT, lon: origin.lon + x / kx });
+
+// ---------------------------------------------------------------- palettes
+const C = (hex) => new THREE.Color(hex);
+const PAL = {
+  wall: ['#fbe7c6', '#f6d6c9', '#e3eed1', '#d6e6f2', '#f3e1f0', '#fff1d6', '#ecdcc8'].map(C),
+  roof: ['#e98a7a', '#7fb6d9', '#9fcf8a', '#f2b766', '#b79be0', '#e6a3b8'].map(C),
+  towerWall: ['#e8eef6', '#dfe7ef', '#f1ece3', '#e6e0f0'].map(C),
+  towerRoof: ['#aab7c9', '#c9b8a6', '#b3c4b0'].map(C),
+  leaves: ['#7cc36a', '#8fd06f', '#6db85e', '#a3d977', '#5faa58'].map(C),
+  autumn: ['#f2a65a', '#e8805f', '#f4c95d'].map(C),
+};
+const AREA = {
+  park: [C('#a2d580'), 0.02, 'flat'], grass: [C('#a9d984'), 0.016, 'flat'], forest: [C('#90c873'), 0.022, 'flat'],
+  pitch: [C('#b6e08f'), 0.024, 'flat'], plaza: [C('#f1e4c8'), 0.03, 'flat'], beach: [C('#f4e2b0'), 0.018, 'flat'],
+  cemetery: [C('#b5d69a'), 0.02, 'flat'], water: [C('#7cc8ea'), 0.035, 'water'],
+};
+// OpenMapTiles transportation classes -> [width m, colour]
+const ROAD = {
+  motorway: [14, '#bdb4aa'], trunk: [13, '#bdb4aa'], primary: [11, '#c4bcb2'], secondary: [9.5, '#c8c0b6'],
+  tertiary: [8, '#cdc5bb'], minor: [6.5, '#d3cbc0'], service: [4, '#d8cfc3'], track: [3, '#dcc595'],
+  busway: [6, '#d3cbc0'], raceway: [8, '#cdc5bb'],
+  rail: [2.2, '#a89a8c'], transit: [2.2, '#a89a8c'],
+};
+const PATH = { pedestrian: [5.5, '#efe1c4'], footway: [2.4, '#ecd7a8'], cycleway: [2.4, '#e6d8b8'], steps: [2.4, '#e0cba0'], path: [2.2, '#e6cf9c'], bridleway: [2.2, '#e6cf9c'] };
+const hash01 = (n) => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); };
+const pick = (arr, n) => arr[Math.floor(hash01(n) * arr.length) % arr.length];
+
+// ---------------------------------------------------------------- geometry helpers
+function paint(geo, color, from = 0, count = Infinity) {
+  const pos = geo.attributes.position;
+  let col = geo.attributes.color;
+  if (!col) { col = new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3); geo.setAttribute('color', col); }
+  const end = Math.min(pos.count, from + count);
+  for (let i = from; i < end; i++) col.setXYZ(i, color.r, color.g, color.b);
+}
+
+function clean(geo) {
+  // Keep a common attribute set so a chunk merges into a few draw calls.
+  for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'color'].includes(k)) geo.deleteAttribute(k);
+  geo.clearGroups();
+  return geo.index ? geo.toNonIndexed() : geo;
+}
+
+function ribbon(pts, width, y, color, out) {
+  const n = pts.length; if (n < 2) return;
+  const hw = width / 2;
+  const L = [], R = [];
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+    const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz) || 1;
+    const nx = -dz / len, nz = dx / len;
+    L.push([p[0] + nx * hw, p[1] + nz * hw]); R.push([p[0] - nx * hw, p[1] - nz * hw]);
+  }
+  const push = (q) => { out.pos.push(q[0], y, q[1]); out.nor.push(0, 1, 0); out.col.push(color.r, color.g, color.b); };
+  for (let i = 0; i < n - 1; i++) { push(L[i]); push(R[i]); push(L[i + 1]); push(R[i]); push(R[i + 1]); push(L[i + 1]); }
+  for (let i = 1; i < n - 1; i++) { // round joints so bends don't show gaps
+    const c = pts[i];
+    for (let s = 0; s < 8; s++) {
+      const a0 = (s / 8) * Math.PI * 2, a1 = ((s + 1) / 8) * Math.PI * 2;
+      push(c); push([c[0] + Math.cos(a1) * hw, c[1] + Math.sin(a1) * hw]); push([c[0] + Math.cos(a0) * hw, c[1] + Math.sin(a0) * hw]);
+    }
+  }
+}
+
+function pointInPoly(x, z, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i], [xj, zj] = poly[j];
+    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+const signedArea = (r) => { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] - r[i][0]) * (r[j][1] + r[i][1]); return a / 2; };
+const overlaps = (a, b) => a.minX <= b.maxX && a.maxX >= b.minX && a.minZ <= b.maxZ && a.maxZ >= b.minZ;
+const intersect = (a, b) => ({ minX: Math.max(a.minX, b.minX), maxX: Math.min(a.maxX, b.maxX), minZ: Math.max(a.minZ, b.minZ), maxZ: Math.min(a.maxZ, b.maxZ) });
+
+/** Sutherland-Hodgman: clip a ring to an axis-aligned rectangle (so chunks and tiles never overlap). */
+function clipRing(ring, r) {
+  const edges = [
+    [(p) => p[0] >= r.minX, (a, b) => { const t = (r.minX - a[0]) / (b[0] - a[0]); return [r.minX, a[1] + t * (b[1] - a[1])]; }],
+    [(p) => p[0] <= r.maxX, (a, b) => { const t = (r.maxX - a[0]) / (b[0] - a[0]); return [r.maxX, a[1] + t * (b[1] - a[1])]; }],
+    [(p) => p[1] >= r.minZ, (a, b) => { const t = (r.minZ - a[1]) / (b[1] - a[1]); return [a[0] + t * (b[0] - a[0]), r.minZ]; }],
+    [(p) => p[1] <= r.maxZ, (a, b) => { const t = (r.maxZ - a[1]) / (b[1] - a[1]); return [a[0] + t * (b[0] - a[0]), r.maxZ]; }],
+  ];
+  let out = ring;
+  for (const [inside, cross] of edges) {
+    const input = out; out = [];
+    if (!input.length) break;
+    let prev = input[input.length - 1];
+    for (const cur of input) {
+      const ci = inside(cur), pi = inside(prev);
+      if (ci) { if (!pi) out.push(cross(prev, cur)); out.push(cur); } else if (pi) out.push(cross(prev, cur));
+      prev = cur;
+    }
+  }
+  return out;
+}
+
+/** Liang-Barsky: clip a polyline to a rectangle, returning the inside runs. */
+function clipLine(line, r) {
+  const runs = []; let run = null;
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1], b = line[i];
+    const dx = b[0] - a[0], dz = b[1] - a[1];
+    const p = [-dx, dx, -dz, dz], q = [a[0] - r.minX, r.maxX - a[0], a[1] - r.minZ, r.maxZ - a[1]];
+    let t0 = 0, t1 = 1, ok = true;
+    for (let k = 0; k < 4 && ok; k++) {
+      if (p[k] === 0) { if (q[k] < 0) ok = false; }
+      else { const t = q[k] / p[k]; if (p[k] < 0) { if (t > t1) ok = false; else if (t > t0) t0 = t; } else { if (t < t0) ok = false; else if (t < t1) t1 = t; } }
+    }
+    if (!ok) { run = null; continue; }
+    const s = [a[0] + t0 * dx, a[1] + t0 * dz], e = [a[0] + t1 * dx, a[1] + t1 * dz];
+    if (run && t0 === 0) run.push(e); else { run = [s, e]; runs.push(run); }
+    if (t1 < 1) run = null;
+  }
+  return runs;
+}
+
+/** MVT rings -> polygons ([outer, ...holes]); the first ring's winding marks outers. */
+function polygonsFromRings(rings) {
+  const polys = []; let outerSign; let cur = null;
+  for (const r0 of rings) {
+    const last = r0[r0.length - 1];
+    const r = r0.length > 1 && r0[0][0] === last[0] && r0[0][1] === last[1] ? r0.slice(0, -1) : r0;
+    if (r.length < 3) continue;
+    const a = signedArea(r); if (a === 0) continue;
+    if (outerSign === undefined) outerSign = a < 0;
+    if (outerSign === (a < 0)) { cur = [r]; polys.push(cur); } else if (cur) cur.push(r);
+  }
+  return polys;
+}
+
+/** Clip each polygon (outer + holes) to the rectangle; drop slivers. */
+function clipPolygons(polys, r) {
+  const out = [];
+  for (const [outer, ...holes] of polys) {
+    const o = clipRing(outer, r);
+    if (o.length < 3 || Math.abs(signedArea(o)) < 4) continue;
+    out.push([o, ...holes.map((h) => clipRing(h, r)).filter((h) => h.length >= 3)]);
+  }
+  return out;
+}
+
+function shapeFrom([outer, ...holes]) {
+  const v = (ring) => ring.map(([x, z]) => new THREE.Vector2(x, -z));
+  const s = new THREE.Shape(v(outer));
+  for (const h of holes) s.holes.push(new THREE.Path(v(h)));
+  return s;
+}
+
+// ---------------------------------------------------------------- vector tiles (OpenFreeMap: free CDN, no key, no rate limits)
+const TILE_Z = 14; // OpenMapTiles' most detailed level (~2.4 km tiles)
+const LAYERS = ['building', 'transportation', 'water', 'waterway', 'park', 'landcover', 'landuse'];
+const tileCache = new Map(); // "x/y" -> Promise<{ rect, layers }>
+let tileTemplatePromise = null;
+
+function tileTemplate() {
+  if (!tileTemplatePromise) {
+    tileTemplatePromise = fetch('https://tiles.openfreemap.org/planet', { signal: AbortSignal.timeout(15000) })
+      .then((r) => { if (!r.ok) throw new Error(`Map tiles unavailable (${r.status})`); return r.json(); })
+      .then((j) => j.tiles[0]);
+    tileTemplatePromise.catch(() => { tileTemplatePromise = null; });
+  }
+  return tileTemplatePromise;
+}
+
+function tileLatLon(tx, ty, fx, fy) {
+  const n = 2 ** TILE_Z;
+  const lon = ((tx + fx) / n) * 360 - 180;
+  const lat = Math.atan(Math.sinh(Math.PI * (1 - (2 * (ty + fy)) / n))) / DEG;
+  return [lat, lon];
+}
+function tileOf(lat, lon) {
+  const n = 2 ** TILE_Z, lr = lat * DEG;
+  return [Math.floor(((lon + 180) / 360) * n), Math.floor(((1 - Math.log(Math.tan(lr) + 1 / Math.cos(lr)) / Math.PI) / 2) * n)];
+}
+
+function parseTile(vt, tx, ty) {
+  const [x0, z0] = toXZ(...tileLatLon(tx, ty, 0, 0));
+  const [x1, z1] = toXZ(...tileLatLon(tx, ty, 1, 1));
+  const rect = { minX: Math.min(x0, x1), maxX: Math.max(x0, x1), minZ: Math.min(z0, z1), maxZ: Math.max(z0, z1) };
+  const layers = {};
+  for (const name of LAYERS) {
+    const layer = vt.layers[name];
+    const feats = [];
+    if (layer) {
+      const E = layer.extent;
+      for (let i = 0; i < layer.length; i++) {
+        const f = layer.feature(i);
+        if (f.type === 1) continue; // points
+        const rings = f.loadGeometry().map((ring) => ring.map((p) => toXZ(...tileLatLon(tx, ty, p.x / E, p.y / E))));
+        const bbox = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
+        for (const ring of rings) for (const [x, z] of ring) {
+          if (x < bbox.minX) bbox.minX = x; if (x > bbox.maxX) bbox.maxX = x;
+          if (z < bbox.minZ) bbox.minZ = z; if (z > bbox.maxZ) bbox.maxZ = z;
+        }
+        feats.push({ type: f.type, props: f.properties, rings, polys: f.type === 3 ? polygonsFromRings(rings) : null, bbox, seed: i * 7.31 + tx * 0.13 + ty });
+      }
+    }
+    layers[name] = feats;
+  }
+  return { rect, layers };
+}
+
+function loadTile(tx, ty) {
+  const key = `${tx}/${ty}`;
+  if (!tileCache.has(key)) {
+    const p = (async () => {
+      const tpl = await tileTemplate();
+      const url = tpl.replace('{z}', TILE_Z).replace('{x}', tx).replace('{y}', ty);
+      const res = await fetch(url, { signal: AbortSignal.timeout(25000) });
+      if (!res.ok) throw new Error(`Map tiles failed to load (${res.status})`);
+      return parseTile(new VectorTile(new Pbf(await res.arrayBuffer())), tx, ty);
+    })();
+    p.catch(() => tileCache.delete(key));
+    tileCache.set(key, p);
+    while (tileCache.size > 12) tileCache.delete(tileCache.keys().next().value); // small LRU
+  }
+  return tileCache.get(key);
+}
+
+/** The tiles covering a chunk, each with the part of the chunk it is responsible for. */
+async function chunkSources(cell) {
+  const a = toLatLon(cell.minX, cell.minZ), b = toLatLon(cell.maxX, cell.maxZ);
+  const [ax, ay] = tileOf(a.lat, a.lon), [bx, by] = tileOf(b.lat, b.lon);
+  const jobs = [];
+  for (let tx = Math.min(ax, bx); tx <= Math.max(ax, bx); tx++)
+    for (let ty = Math.min(ay, by); ty <= Math.max(ay, by); ty++) jobs.push(loadTile(tx, ty));
+  const loaded = await Promise.all(jobs);
+  return loaded
+    .map((t) => ({ t, clip: intersect(cell, t.rect) }))
+    .filter(({ clip }) => clip.minX < clip.maxX && clip.minZ < clip.maxZ);
+}
+
+// ---------------------------------------------------------------- chunks (500 m blocks of town, built from tiles)
+const chunks = new Map(); // key -> { key, cx, cz, group, footprints, state }
+const failedAt = new Map(); // key -> time of last failure (retry back-off)
+let queue = Promise.resolve();
+const cellOf = (x, z) => [Math.floor(x / CELL), Math.floor(z / CELL)];
+
+function areaKind(layer, p) {
+  if (layer === 'water') return 'water';
+  if (layer === 'park') return 'park';
+  if (layer === 'landcover') return ({ wood: 'forest', grass: 'grass', farmland: 'grass', wetland: 'grass', sand: 'beach' })[p.class] || null;
+  if (layer === 'landuse') return ({ cemetery: 'cemetery', pitch: 'pitch', playground: 'pitch', stadium: 'pitch', park: 'park' })[p.class] || null;
+  if (layer === 'transportation') return p.class === 'pier' || p.class === 'bridge' || (p.class === 'path' && p.subclass === 'pedestrian') ? 'plaza' : null;
+  return null;
+}
+
+function pastel(raw) {
+  // OSM building:colour may be "#rrggbb", "rrggbb" or a CSS name; soften it toward cream.
+  const s = String(raw).trim();
+  const hex = /^[0-9a-f]{6}$/i.test(s) ? `#${s}` : s;
+  if (!/^#[0-9a-f]{6}$/i.test(hex) && !/^[a-z]+$/i.test(hex)) return null;
+  const c = new THREE.Color();
+  c.setStyle(hex, THREE.SRGBColorSpace);
+  return c.lerp(new THREE.Color('#fff8e7'), 0.5);
+}
+
+function buildChunk(chunk, sources) {
+  const group = new THREE.Group();
+  const buildingGeos = [], areaGeos = { flat: [], water: [] };
+  const roads = { pos: [], nor: [], col: [] }, paths = { pos: [], nor: [], col: [] }, rivers = { pos: [], nor: [], col: [] };
+  const trees = [];      // [x, z, scale, pine?]
+  const footprints = []; // ground-level building outlines, for walking collisions
+
+  for (const { t, clip } of sources) {
+    const L = t.layers;
+    // Areas first (parks, grass, woods, water, plazas)
+    for (const name of ['landcover', 'landuse', 'park', 'water', 'transportation']) {
+      for (const f of L[name]) {
+        if (f.type !== 3 || !overlaps(f.bbox, clip)) continue;
+        const kind = areaKind(name, f.props); if (!kind) continue;
+        const [color, y, mat] = AREA[kind];
+        for (const poly of clipPolygons(f.polys, clip)) {
+          const geo = new THREE.ShapeGeometry(shapeFrom(poly)).rotateX(-Math.PI / 2).translate(0, y, 0);
+          paint(geo, color); areaGeos[mat].push(clean(geo));
+          if (kind === 'park' || kind === 'forest') {
+            const ring = poly[0], density = kind === 'forest' ? 1 / 140 : 1 / 650;
+            const xs = ring.map((q) => q[0]), zs = ring.map((q) => q[1]);
+            const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
+            const n = Math.min(500, Math.round((maxX - minX) * (maxZ - minZ) * density));
+            for (let i = 0; i < n && trees.length < 3500; i++) {
+              const x = minX + hash01(i * 3.1 + f.seed) * (maxX - minX), z = minZ + hash01(i * 7.7 + f.seed * 2) * (maxZ - minZ);
+              if (pointInPoly(x, z, ring)) trees.push([x, z, 0.7 + hash01(i + x) * 0.8, kind === 'forest' && hash01(z) < 0.5]);
+            }
+          }
+        }
+      }
+    }
+    // Rivers and streams
+    for (const f of L.waterway) {
+      if (f.type !== 2 || !overlaps(f.bbox, clip)) continue;
+      const w = ({ river: 14, canal: 8, stream: 3, ditch: 1.5, drain: 1.5 })[f.props.class] || 3;
+      for (const line of f.rings) for (const run of clipLine(line, clip)) ribbon(run, w, 0.04, AREA.water[0], rivers);
+    }
+    // Roads and paths
+    for (const f of L.transportation) {
+      if (f.type !== 2 || !overlaps(f.bbox, clip)) continue;
+      const p = f.props;
+      if (p.brunnel === 'tunnel' || String(p.class).endsWith('_construction')) continue;
+      const spec = p.class === 'path' ? (PATH[p.subclass] || PATH.path) : ROAD[p.class];
+      if (!spec) continue;
+      const [w, hex] = spec, small = w < 4;
+      for (const line of f.rings) for (const run of clipLine(line, clip)) ribbon(run, w, small ? 0.07 : 0.05, C(hex), small ? paths : roads);
+    }
+    // Buildings
+    for (const f of L.building) {
+      if (f.type !== 3 || !overlaps(f.bbox, clip) || f.props.hide_3d) continue; // hide_3d outlines are drawn as their parts
+      const top = Math.max(3, Math.min(400, Number(f.props.render_height) || 8));
+      const base = Math.max(0, Math.min(top - 1, Number(f.props.render_min_height) || 0));
+      const tall = top > 30;
+      const wall = (f.props.colour && pastel(f.props.colour)) || pick(tall ? PAL.towerWall : PAL.wall, f.seed);
+      const roof = pick(tall ? PAL.towerRoof : PAL.roof, f.seed * 7 + 3);
+      for (const poly of clipPolygons(f.polys, clip)) {
+        if (Math.abs(signedArea(poly[0])) < 8) continue;
+        const geo = new THREE.ExtrudeGeometry(shapeFrom(poly), { depth: top - base, bevelEnabled: false, steps: 1 });
+        geo.rotateX(-Math.PI / 2).translate(0, base, 0);
+        paint(geo, wall);
+        const caps = geo.groups.find((g) => g.materialIndex === 0);
+        if (caps) paint(geo, roof, caps.start, caps.count);
+        buildingGeos.push(clean(geo));
+        if (base < 2) {
+          const ring = poly[0], xs = ring.map((q) => q[0]), zs = ring.map((q) => q[1]);
+          footprints.push({ ring, minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) });
+        }
+      }
+    }
+  }
+
+  const add = (geos, mat, cast) => {
+    if (!geos.length) return;
+    const merged = mergeGeometries(geos, false);
+    geos.forEach((g) => g.dispose());
+    if (!merged) return;
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.castShadow = cast; mesh.receiveShadow = true;
+    group.add(mesh);
+  };
+  const addRibbon = (r, mat) => {
+    if (!r.pos.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(r.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(r.nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(r.col, 3));
+    const m = new THREE.Mesh(g, mat); m.receiveShadow = true; group.add(m);
+  };
+  add(areaGeos.flat, MAT.flat, false);
+  add(areaGeos.water, MAT.water, false);
+  addRibbon(rivers, MAT.water);
+  addRibbon(roads, MAT.flat);
+  addRibbon(paths, MAT.flat);
+  add(buildingGeos, MAT.building, true);
+
+  if (trees.length) {
+    const canopyGeo = new THREE.IcosahedronGeometry(2.6, 0);
+    const pineGeo = new THREE.ConeGeometry(2.4, 6.5, 7);
+    const trunkGeo = new THREE.CylinderGeometry(0.35, 0.45, 2.4, 6);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
+    const trunks = new THREE.InstancedMesh(trunkGeo, MAT.trunk, trees.length);
+    trees.forEach((tr, i) => { p.set(tr[0], 1.2 * tr[2], tr[1]); s.setScalar(tr[2]); trunks.setMatrixAt(i, m4.compose(p, q.identity(), s)); });
+    trunks.castShadow = true; group.add(trunks);
+    const canopy = (list, geo, yOff) => {
+      if (!list.length) return;
+      const im = new THREE.InstancedMesh(geo, MAT.tree, list.length);
+      list.forEach((tr, i) => {
+        q.setFromEuler(new THREE.Euler(0, hash01(tr[0] + tr[1]) * 6.28, 0));
+        p.set(tr[0], (2.4 + yOff) * tr[2], tr[1]); s.setScalar(tr[2]);
+        im.setMatrixAt(i, m4.compose(p, q, s));
+        im.setColorAt(i, hash01(tr[0] * 3 + tr[1]) < 0.12 ? pick(PAL.autumn, tr[0] + tr[1]) : pick(PAL.leaves, tr[0] - tr[1]));
+      });
+      im.castShadow = true; group.add(im);
+    };
+    canopy(trees.filter((tr) => !tr[3]), canopyGeo, 1.9);
+    canopy(trees.filter((tr) => tr[3]), pineGeo, 2.6);
+
+    // Seat each tree in the ground: a soft contact shadow, plus a few grass tufts around the trunk.
+    const blobs = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), MAT.blob, trees.length);
+    trees.forEach((tr, i) => { p.set(tr[0], 0.06, tr[1]); s.setScalar(2.9 * tr[2]); blobs.setMatrixAt(i, m4.compose(p, q.identity(), s)); });
+    blobs.renderOrder = 1;
+    group.add(blobs);
+
+    const TUFTS = 4;
+    const tufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.32, 0.75, 5), MAT.tuft, trees.length * TUFTS);
+    const tuftGreens = ['#9fd27c', '#8cc66e', '#b3dd8c', '#7fbb63'].map(C);
+    let k = 0;
+    for (const tr of trees) {
+      for (let j = 0; j < TUFTS; j++, k++) {
+        const a = hash01(tr[0] * 1.7 + j * 13.1) * Math.PI * 2, r = (0.7 + hash01(tr[1] + j * 5.3) * 1.1) * tr[2];
+        const sc = 0.7 + hash01(tr[0] - tr[1] + j) * 0.8;
+        p.set(tr[0] + Math.cos(a) * r, 0.3 * sc, tr[1] + Math.sin(a) * r);
+        q.setFromEuler(new THREE.Euler((hash01(j + tr[0]) - 0.5) * 0.4, a, (hash01(j - tr[1]) - 0.5) * 0.4));
+        s.setScalar(sc);
+        tufts.setMatrixAt(k, m4.compose(p, q, s));
+        tufts.setColorAt(k, pick(tuftGreens, tr[0] + j * 3.3));
+      }
+    }
+    tufts.receiveShadow = true;
+    group.add(tufts);
+  }
+
+  chunk.group = group;
+  chunk.footprints = footprints;
+  scene.add(group);
+}
+
+function disposeChunk(chunk) {
+  if (chunk.group) {
+    scene.remove(chunk.group);
+    chunk.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  }
+  chunks.delete(chunk.key);
+}
+
+function ensureChunks(focusX, focusZ) {
+  if (!origin) return;
+  const [fx, fz] = cellOf(focusX, focusZ);
+  for (const c of [...chunks.values()]) if (Math.max(Math.abs(c.cx - fx), Math.abs(c.cz - fz)) > KEEP && c.state !== 'loading') disposeChunk(c);
+  const wanted = [];
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) wanted.push([fx + dx, fz + dz, Math.abs(dx) + Math.abs(dz)]);
+  wanted.sort((a, b) => a[2] - b[2]);
+  for (const [cx, cz] of wanted) {
+    const key = `${cx}:${cz}`;
+    if (chunks.has(key) || Date.now() - (failedAt.get(key) || 0) < 15000) continue;
+    const chunk = { key, cx, cz, state: 'loading', footprints: [] };
+    chunks.set(key, chunk);
+    const myOrigin = origin;
+    // Chunks are built one at a time so the page stays responsive; tiles download in parallel and are cached.
+    queue = queue.then(async () => {
+      if (origin !== myOrigin || !chunks.has(key)) return;
+      updateLoading();
+      try {
+        const cell = { minX: cx * CELL, maxX: (cx + 1) * CELL, minZ: cz * CELL, maxZ: (cz + 1) * CELL };
+        const sources = await chunkSources(cell);
+        if (origin !== myOrigin || !chunks.has(key)) return;
+        buildChunk(chunk, sources);
+        chunk.state = 'ready';
+      } catch (err) {
+        console.error('Cozy World: chunk failed', key, err);
+        chunks.delete(key);
+        failedAt.set(key, Date.now());
+        toast(/timeout|abort/i.test(String(err && err.name) + (err && err.message)) ? 'Map tiles are slow to respond. Retrying…' : ((err && err.message) || 'Couldn’t load this area.'));
+      }
+      updateLoading();
+    });
+  }
+  updateLoading();
+}
+
+function updateLoading() {
+  const loading = [...chunks.values()].filter((c) => c.state === 'loading').length;
+  if (loading) showLoading(`Growing the town… (${loading} area${loading === 1 ? '' : 's'} left)`); else hideLoading();
+}
+
+function insideBuilding(x, z) {
+  const [cx, cz] = cellOf(x, z);
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+    const c = chunks.get(`${cx + dx}:${cz + dz}`);
+    if (!c?.footprints) continue;
+    for (const f of c.footprints) if (x >= f.minX && x <= f.maxX && z >= f.minZ && z <= f.maxZ && pointInPoly(x, z, f.ring)) return true;
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------- navigation
+function jumpTo(lat, lon, name) {
+  $('#results').hidden = true;
+  hideMessage();
+  for (const c of [...chunks.values()]) disposeChunk(c);
+  failedAt.clear();
+  tileCache.clear();
+  origin = { lat, lon, name };
+  kx = 111320 * Math.cos(lat * DEG);
+  setMode('map', true);
+  controls.target.set(0, 0, 0);
+  camera.position.set(160, 200, 260);
+  controls.update();
+  ensureChunks(0, 0);
+  chime();
+  setHelp();
+}
+
+// ---------------------------------------------------------------- modes: map orbit / first-person street
+let mode = 'map'; // 'map' | 'drop' | 'street'
+const fp = { x: 0, z: 0, yaw: 0, pitch: 0, stepTimer: 0, bob: 0 };
+const keys = new Set();
+
+function setMode(next, silent = false) {
+  if (next === 'drop' && !origin) {
+    for (const b of $('#segView').children) b.setAttribute('aria-pressed', String(b.dataset.v === 'map'));
+    showWelcome(); return;
+  }
+  const prev = mode;
+  mode = next;
+  $('#banner').hidden = mode !== 'drop';
+  $('#crosshair').hidden = mode !== 'street';
+  controls.enabled = mode !== 'street';
+  for (const b of $('#segView').children) b.setAttribute('aria-pressed', String((b.dataset.v === 'street') === (mode !== 'map')));
+  if (mode === 'map' && prev === 'street') {
+    const back = new THREE.Vector3(Math.sin(fp.yaw), 0, Math.cos(fp.yaw)).multiplyScalar(180);
+    controls.target.set(fp.x, 0, fp.z);
+    camera.position.set(fp.x + back.x, 150, fp.z + back.z);
+    scene.fog.density = 0.0016;
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+  if (mode === 'street') scene.fog.density = 0.0042;
+  updateCurve();
+  if (!silent) setHelp();
+}
+
+function enterStreet(x, z) {
+  if (insideBuilding(x, z)) { toast('That’s inside a building. Pick a street or a park.'); return; }
+  fp.x = x; fp.z = z;
+  const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+  fp.yaw = Math.atan2(-dir.x, -dir.z);
+  fp.pitch = 0;
+  setMode('street');
+  blip(392, 0.25, 'triangle', 0.12, 0.6);
+}
+
+const raycaster = new THREE.Raycaster();
+let downAt = null;
+canvas.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', (e) => {
+  const wasClick = downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 6;
+  downAt = null;
+  if (!wasClick) return;
+  if (mode === 'drop') {
+    const r = canvas.getBoundingClientRect();
+    raycaster.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+    const hit = raycaster.intersectObject(ground)[0];
+    if (hit) enterStreet(hit.point.x, hit.point.z);
+  } else if (mode === 'street' && !document.pointerLockElement) {
+    canvas.requestPointerLock?.()?.catch?.(() => {});
+  }
+});
+
+let dragLook = null;
+canvas.addEventListener('pointerdown', (e) => { if (mode === 'street' && !document.pointerLockElement) dragLook = [e.clientX, e.clientY]; });
+window.addEventListener('pointerup', () => { dragLook = null; });
+window.addEventListener('pointermove', (e) => {
+  if (mode !== 'street') return;
+  let dx = 0, dy = 0;
+  if (document.pointerLockElement === canvas) { dx = e.movementX; dy = e.movementY; }
+  else if (dragLook) { dx = e.clientX - dragLook[0]; dy = e.clientY - dragLook[1]; dragLook = [e.clientX, e.clientY]; }
+  else return;
+  fp.yaw -= dx * 0.0025;
+  fp.pitch = THREE.MathUtils.clamp(fp.pitch - dy * 0.0025, -1.3, 1.3);
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement) return;
+  keys.add(e.code);
+  if (mode === 'street' && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (e.code === 'KeyM' && mode === 'street') setMode('map');
+});
+window.addEventListener('keyup', (e) => keys.delete(e.code));
+window.addEventListener('blur', () => keys.clear());
+
+function updateStreet(dt) {
+  const f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
+  const s = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+  let moving = false;
+  if (f || s) {
+    const run = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    const speed = (run ? 11 : 4.2) * dt;
+    const fx = -Math.sin(fp.yaw), fz = -Math.cos(fp.yaw), rx = Math.cos(fp.yaw), rz = -Math.sin(fp.yaw);
+    let mx = fx * f + rx * s, mz = fz * f + rz * s;
+    const len = Math.hypot(mx, mz) || 1; mx = (mx / len) * speed; mz = (mz / len) * speed;
+    // Buildings are solid: try the full move, then slide along each axis.
+    if (!insideBuilding(fp.x + mx, fp.z + mz)) { fp.x += mx; fp.z += mz; moving = true; }
+    else if (!insideBuilding(fp.x + mx, fp.z)) { fp.x += mx; moving = true; }
+    else if (!insideBuilding(fp.x, fp.z + mz)) { fp.z += mz; moving = true; }
+    if (moving) {
+      fp.bob += dt * (run ? 14 : 9);
+      fp.stepTimer -= dt * (run ? 1.8 : 1);
+      if (fp.stepTimer <= 0) { footstep(); fp.stepTimer = 0.42; }
+    }
+  }
+  camera.position.set(fp.x, EYE + (moving ? Math.sin(fp.bob) * 0.05 : 0), fp.z);
+  camera.rotation.set(fp.pitch, fp.yaw, 0, 'YXZ');
+}
+
+// ---------------------------------------------------------------- toggles
+let rolling = false;
+function updateCurve() { U.uCurve.value = rolling ? (mode === 'street' ? 0.0016 : 0.00016) : 0; }
+function bindSeg(id, onPick) {
+  const seg = $(id);
+  seg.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    for (const x of seg.children) x.setAttribute('aria-pressed', String(x === b));
+    onPick(b.dataset.v);
+  });
+}
+bindSeg('#segView', (v) => { if (v === 'map') setMode('map'); else if (mode === 'map') setMode('drop'); });
+bindSeg('#segWorld', (v) => { rolling = v === 'roll'; updateCurve(); });
+bindSeg('#segLight', (v) => setLight(v));
+bindSeg('#segSound', (v) => { soundOn = v === 'on'; if (soundOn) blip(880, 0.12); });
+$('#dropCenter').onclick = () => enterStreet(controls.target.x, controls.target.z);
+$('#dropCancel').onclick = () => setMode('map');
+
+function setHelp() {
+  const t = $('#helpTitle'), p = $('#helpText');
+  if (mode === 'street') {
+    t.textContent = 'Street view';
+    p.innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> run · click to look with the mouse (<kbd>Esc</kbd> frees it) · <kbd>M</kbd> back to map';
+  } else if (mode === 'drop') {
+    t.textContent = 'Pick a spot';
+    p.textContent = 'Click any street, plaza or park to drop down and walk around.';
+  } else {
+    t.textContent = origin ? origin.name : 'Map view';
+    p.textContent = 'Drag to rotate · right-drag to pan · scroll to zoom. Press Street to walk around.';
+  }
+}
+
+// ---------------------------------------------------------------- search (Nominatim)
+let lastNominatim = 0;
+async function nominatim(q) {
+  // Nominatim usage policy: max 1 request/second, searches on submit only (no autocomplete).
+  const wait = Math.max(0, lastNominatim + 1100 - Date.now());
+  if (wait) await new Promise((r) => setTimeout(r, wait));
+  lastNominatim = Date.now();
+  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=${encodeURIComponent(q)}`;
+  const res = await fetch(url, { headers: { 'Accept-Language': navigator.language || 'en' } });
+  if (!res.ok) throw new Error(`Search failed (${res.status})`);
+  return res.json();
+}
+const shortName = (r) => r.name || r.display_name.split(',').slice(0, 2).join(',');
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+$('#searchForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const q = $('#searchInput').value.trim();
+  if (!q) return;
+  const btn = $('#searchBtn'); btn.disabled = true; btn.textContent = '…';
+  const list = $('#results');
+  try {
+    const found = await nominatim(q);
+    list.innerHTML = '';
+    if (found.length === 1) { jumpTo(parseFloat(found[0].lat), parseFloat(found[0].lon), shortName(found[0])); return; }
+    if (!found.length) list.innerHTML = '<li><button disabled>No places found. Try a city, street or landmark name.</button></li>';
+    for (const r of found) {
+      const li = document.createElement('li'); const b = document.createElement('button');
+      b.innerHTML = `${escapeHtml(shortName(r))}<small>${escapeHtml(r.display_name)}</small>`;
+      b.onclick = () => jumpTo(parseFloat(r.lat), parseFloat(r.lon), shortName(r));
+      li.append(b); list.append(li);
+    }
+    list.hidden = false;
+  } catch (err) {
+    list.innerHTML = `<li><button disabled>${escapeHtml(err.message)}. Please try again in a moment.</button></li>`;
+    list.hidden = false;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Search';
+  }
+});
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.searchWrap')) $('#results').hidden = true; });
+
+$('#presets').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const id = b.dataset.preset;
+  if (id !== 'local') { const p = PRESETS[id]; jumpTo(p.lat, p.lon, p.name); return; }
+  if (!navigator.geolocation) { toast('Location isn’t available here. Search for your street instead.'); return; }
+  showLoading('Finding your neighbourhood…');
+  navigator.geolocation.getCurrentPosition(
+    (p) => jumpTo(p.coords.latitude, p.coords.longitude, 'My neighbourhood'),
+    () => { hideLoading(); toast('Couldn’t get your location. Search for your street instead.'); },
+    { enableHighAccuracy: false, timeout: 10000 },
+  );
+});
+
+// ---------------------------------------------------------------- messages
+function showMessage(html) { const m = $('#message'); m.innerHTML = html; m.hidden = false; }
+function hideMessage() { $('#message').hidden = true; }
+function showLoading(text) { $('#loadingText').textContent = text; $('#loading').hidden = false; }
+function hideLoading() { $('#loading').hidden = true; }
+let toastTimer = 0;
+function toast(text) { const t = $('#toast'); t.textContent = text; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3500); }
+function showWelcome() {
+  showMessage(`
+    <h2>Welcome to Cozy World</h2>
+    <p>Any real place on Earth, rebuilt as a soft, toy-like town from OpenStreetMap: real streets, buildings, parks, rivers and trees.</p>
+    <p>Free to use. No account or API key needed.</p>
+    <div class="actions">
+      <button class="pill go" data-jump="shibuya">Shibuya Crossing</button>
+      <button class="pill" data-jump="eiffel">Eiffel Tower</button>
+      <button class="pill" data-jump="central">Central Park</button>
+    </div>`);
+  for (const b of document.querySelectorAll('[data-jump]')) b.onclick = () => { const p = PRESETS[b.dataset.jump]; jumpTo(p.lat, p.lon, p.name); };
+}
+showWelcome();
+
+// ---------------------------------------------------------------- loop
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+const clock = new THREE.Clock();
+const camDir = new THREE.Vector3();
+let chunkTimer = 0;
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  U.uTime.value += dt;
+  stepLight(Math.min(1, dt * 2.5));
+
+  if (mode === 'street') updateStreet(dt);
+  else controls.update();
+
+  const focusX = mode === 'street' ? fp.x : controls.target.x;
+  const focusZ = mode === 'street' ? fp.z : controls.target.z;
+  chunkTimer -= dt;
+  if (chunkTimer <= 0) { chunkTimer = 0.5; ensureChunks(focusX, focusZ); }
+
+  // Keep the sun's shadow box centred on what you're looking at.
+  sun.target.position.set(focusX, 0, focusZ);
+  sun.position.set(focusX + sunDir.x * 700, sunDir.y * 700, focusZ + sunDir.z * 700);
+
+  camera.getWorldDirection(camDir);
+  const len = Math.hypot(camDir.x, camDir.z) || 1;
+  U.uCamFwd.value.set(camDir.x / len, camDir.z / len);
+  sky.position.copy(camera.position);
+  sky.scale.setScalar(camera.far * 0.5);
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

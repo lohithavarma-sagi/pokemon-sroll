@@ -1,8 +1,9 @@
-import { AdvancedMarker, Circle, Map, useMap } from '@vis.gl/react-google-maps'
-import { useEffect, type CSSProperties } from 'react'
-import { GOOGLE_MAP_ID } from '../../../shared/config'
-import { CATEGORY_INFO } from '../lib/categories'
+import { Layer, Map, Marker, Source, useMap } from '@vis.gl/react-maplibre'
+import { useEffect, useMemo } from 'react'
+import { MAP_STYLE_URL } from '../../../shared/config'
+import { circlePolygon } from '../lib/geojson'
 import type { Destination, LatLng, Radius, VisitStatus } from '../types'
+import { DestinationMarkers } from './DestinationMarkers'
 
 interface Props {
   user: LatLng
@@ -16,15 +17,13 @@ interface Props {
   recenterSignal: number
 }
 
-const ZOOM_FOR_RADIUS: Record<Radius, number> = { 100: 18, 250: 17, 500: 16 }
+const ZOOM_FOR_RADIUS: Record<Radius, number> = { 100: 17.4, 250: 16.3, 500: 15.3 }
 
 /** Fits the view to the user + search radius when the radius changes or on "recenter". */
 function ViewController({ user, radius, recenterSignal }: Pick<Props, 'user' | 'radius' | 'recenterSignal'>) {
-  const map = useMap()
+  const { current: map } = useMap()
   useEffect(() => {
-    if (!map) return
-    map.panTo(user)
-    map.setZoom(ZOOM_FOR_RADIUS[radius])
+    map?.easeTo({ center: [user.lng, user.lat], zoom: ZOOM_FOR_RADIUS[radius], duration: 600 })
     // Intentionally not depending on `user`: following every GPS update would fight the user's panning.
   }, [map, radius, recenterSignal]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
@@ -32,9 +31,9 @@ function ViewController({ user, radius, recenterSignal }: Pick<Props, 'user' | '
 
 /** Pans to a destination when it's focused from the list. */
 function FocusController({ target }: { target: LatLng | null }) {
-  const map = useMap()
+  const { current: map } = useMap()
   useEffect(() => {
-    if (map && target && !map.getBounds()?.contains(target)) map.panTo(target)
+    if (map && target && !map.getBounds().contains([target.lng, target.lat])) map.panTo([target.lng, target.lat])
   }, [map, target])
   return null
 }
@@ -51,77 +50,44 @@ export function MapView({
   recenterSignal,
 }: Props) {
   const focused = destinations.find((d) => d.id === focusedId)?.location ?? null
+  const radiusShape = useMemo(() => circlePolygon(user, radius), [user, radius])
+  const accuracyShape = useMemo(
+    () => (accuracy && accuracy > 10 ? circlePolygon(user, accuracy, 48) : null),
+    [user, accuracy],
+  )
+
   return (
     <Map
-      className="map"
-      mapId={GOOGLE_MAP_ID}
-      defaultCenter={user}
-      defaultZoom={ZOOM_FOR_RADIUS[radius]}
-      gestureHandling="greedy"
-      disableDefaultUI={false}
-      streetViewControl={false}
-      mapTypeControl={false}
-      fullscreenControl={false}
-      clickableIcons={false}
+      initialViewState={{ longitude: user.lng, latitude: user.lat, zoom: ZOOM_FOR_RADIUS[radius] }}
+      mapStyle={MAP_STYLE_URL}
+      style={{ width: '100%', height: '100%' }}
     >
       <ViewController user={user} radius={radius} recenterSignal={recenterSignal} />
       <FocusController target={focused} />
 
-      {/* Search radius */}
-      <Circle
-        center={user}
-        radius={radius}
-        clickable={false}
-        strokeColor="#7048e8"
-        strokeOpacity={0.6}
-        strokeWeight={2}
-        fillColor="#7048e8"
-        fillOpacity={0.06}
-      />
-
-      {/* GPS accuracy */}
-      {accuracy !== null && accuracy > 10 && (
-        <Circle
-          center={user}
-          radius={accuracy}
-          clickable={false}
-          strokeOpacity={0}
-          fillColor="#1c7ed6"
-          fillOpacity={0.12}
-        />
+      <Source id="radius" type="geojson" data={radiusShape}>
+        <Layer id="radius-fill" type="fill" paint={{ 'fill-color': '#7048e8', 'fill-opacity': 0.07 }} />
+        <Layer id="radius-line" type="line" paint={{ 'line-color': '#7048e8', 'line-opacity': 0.6, 'line-width': 2 }} />
+      </Source>
+      {accuracyShape && (
+        <Source id="accuracy" type="geojson" data={accuracyShape}>
+          <Layer id="accuracy-fill" type="fill" paint={{ 'fill-color': '#1c7ed6', 'fill-opacity': 0.12 }} />
+        </Source>
       )}
 
-      <AdvancedMarker position={user} title="You are here" zIndex={1000}>
+      <Marker longitude={user.lng} latitude={user.lat} anchor="center" style={{ zIndex: 5 }}>
         <div className="user-dot" aria-label="Your location">
           <span className="user-dot-pulse" />
         </div>
-      </AdvancedMarker>
+      </Marker>
 
-      {destinations.map((d) => {
-        const done = statusOf(d.id) === 'completed'
-        const selected = d.id === selectedId
-        const focusedNow = d.id === focusedId
-        const cat = CATEGORY_INFO[d.category]
-        return (
-          <AdvancedMarker
-            key={d.id}
-            position={d.location}
-            title={`${d.name} (${cat.label}${done ? ', visited' : ''})`}
-            onClick={() => onMarkerClick(d.id)}
-            zIndex={selected ? 900 : focusedNow ? 800 : done ? 1 : 10}
-          >
-            <div
-              className={['pin', done && 'pin-done', selected && 'pin-selected', focusedNow && 'pin-focused']
-                .filter(Boolean)
-                .join(' ')}
-              style={{ '--pin-color': done ? '#adb5bd' : cat.color } as CSSProperties}
-            >
-              <span className="pin-icon">{cat.icon}</span>
-              {done && <span className="pin-check">✓</span>}
-            </div>
-          </AdvancedMarker>
-        )
-      })}
+      <DestinationMarkers
+        destinations={destinations}
+        statusOf={statusOf}
+        selectedId={selectedId}
+        focusedId={focusedId}
+        onMarkerClick={onMarkerClick}
+      />
     </Map>
   )
 }

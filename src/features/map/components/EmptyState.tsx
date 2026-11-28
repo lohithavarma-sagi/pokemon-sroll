@@ -13,7 +13,7 @@ export function EmptyState({ radius, onRefresh, onExpand }: Props) {
   return (
     <div className="empty" role="status">
       <h3>No destinations within {radius} m</h3>
-      <p>We couldn't find a public park, library or similar place this close to you right now.</p>
+      <p>We couldn't find a safe, public spot this close to you right now.</p>
       <div className="empty-actions">
         <button className="btn" onClick={onRefresh}>
           Refresh

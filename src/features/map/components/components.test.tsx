@@ -41,11 +41,11 @@ describe('DestinationCard', () => {
     expect(screen.getByText('Not visited yet')).toBeInTheDocument()
   })
 
-  it('links to Google Maps walking directions in a new tab', () => {
+  it('links to OpenStreetMap walking directions in a new tab', () => {
     renderCard()
     const link = screen.getByRole('link', { name: /walking directions/i })
     expect(link).toHaveAttribute('target', '_blank')
-    expect(link.getAttribute('href')).toContain('travelmode=walking')
+    expect(link.getAttribute('href')).toContain('fossgis_osrm_foot')
   })
 
   it('selects, then offers Start visit', async () => {

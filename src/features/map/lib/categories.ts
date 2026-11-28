@@ -16,10 +16,11 @@ export const CATEGORY_INFO: Record<DestinationCategory, CategoryInfo> = {
   square: { label: 'Public square', icon: '⛲', color: '#e8590c', blurb: 'A public square or plaza.' },
   garden: { label: 'Garden', icon: '🌷', color: '#d6336c', blurb: 'A public garden.' },
   playground: { label: 'Playground', icon: '🛝', color: '#f08c00', blurb: 'A public playground and open space.' },
+  spawn: { label: 'Scrollie spawn', icon: '✨', color: '#7048e8', blurb: "A wild Scrollie is hiding on this street today. Spawns move to new spots every day." },
   other: { label: 'Public place', icon: '📍', color: '#495057', blurb: 'A public place nearby.' },
 }
 
-/** Google place type → category. First match (primary type first) wins. */
+/** Place type (from osmPrimaryType or the spawn provider) → category. First match (primary type first) wins. */
 const TYPE_TO_CATEGORY: Record<string, DestinationCategory> = {
   park: 'park',
   city_park: 'park',
@@ -34,6 +35,7 @@ const TYPE_TO_CATEGORY: Record<string, DestinationCategory> = {
   botanical_garden: 'garden',
   garden: 'garden',
   playground: 'playground',
+  scrollie_spawn: 'spawn',
 }
 
 export function categorize(primaryType: string | null | undefined, types: string[]): DestinationCategory {
