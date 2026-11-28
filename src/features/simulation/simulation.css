@@ -1,0 +1,479 @@
+.sim-gate {
+  padding-bottom: 24px;
+}
+
+/* First person: the main map is the street-level view; a small top-down map sits in the corner. */
+.sim-map-frame {
+  position: absolute;
+  inset: 0;
+}
+
+.sim-map-frame.minimap {
+  inset: auto 12px 24px auto;
+  width: 280px;
+  height: 210px;
+  border: 3px solid #fff;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  z-index: 2;
+}
+
+.sim-page .map-toolbar,
+.sim-page .map-loading,
+.sim-controls,
+.sim-banner {
+  z-index: 3;
+}
+
+.fp .walker-label {
+  display: none;
+}
+
+.sim-banner.compass {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.compass-arrow {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.9rem;
+  transition: transform 0.2s ease-out;
+}
+
+.sim-gate-alt {
+  text-align: center;
+}
+
+.sim-toolbar {
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+/* Rewards / goal chips */
+.sim-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.stat:disabled {
+  cursor: default;
+  color: var(--muted);
+}
+
+.stat-num {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.stat-goal {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 3px;
+  cursor: default;
+}
+
+.goal-bar {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--accent-soft);
+  overflow: hidden;
+}
+
+.goal-bar > span {
+  display: block;
+  height: 100%;
+  background: #2f9e44;
+  transition: width 0.3s ease;
+}
+
+/* Walker marker */
+.walker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.walker-label {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #1c7ed6;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+/* Banners */
+.sim-banner {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+.sim-banner.walking {
+  border: 2px solid var(--accent);
+}
+
+/* Controls */
+.sim-controls {
+  position: absolute;
+  left: 12px;
+  bottom: 24px;
+  display: grid;
+  gap: 8px;
+  max-width: min(340px, calc(100% - 24px));
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.sim-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.sim-label {
+  width: 44px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+}
+
+.seg button {
+  min-height: 30px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.seg button.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.ctl {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 1.05rem;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.ctl.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.sim-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  margin: 0 1px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--bg);
+  font: 600 0.75rem/1.5 ui-monospace, Consolas, monospace;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .sim-map-frame.minimap {
+    width: 150px;
+    height: 120px;
+    bottom: 8px;
+    right: 8px;
+  }
+  .sim-controls {
+    bottom: 8px;
+    left: 8px;
+    padding: 8px;
+  }
+  .sim-hint {
+    display: none;
+  }
+}
+
+/* Modals */
+.sim-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(20, 16, 40, 0.55);
+}
+
+.sim-modal {
+  width: min(420px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.reward {
+  text-align: center;
+  animation: pop 0.35s ease-out;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #2b8a3e;
+}
+
+.reward-art {
+  display: grid;
+  place-items: center;
+  margin: 8px auto;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent-soft) 0%, transparent 70%);
+}
+
+.reward-name {
+  margin: 4px 0;
+}
+
+.reward-reel {
+  display: inline-block;
+  margin: 8px 0 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #ebfbee;
+  color: #2b8a3e;
+  font-weight: 800;
+}
+
+.rarity {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.rarity-common {
+  background: #f1f3f5;
+  color: #495057;
+}
+.rarity-uncommon {
+  background: #e7f5ff;
+  color: #1864ab;
+}
+.rarity-rare {
+  background: #fff3bf;
+  color: #8f5f00;
+}
+
+.sim-modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+/* Reel player (stand-in for the extension) */
+.phone {
+  width: min(300px, 100%);
+  aspect-ratio: 9 / 16;
+  max-height: 85vh;
+  border: 10px solid #1d1b26;
+  border-radius: 32px;
+  overflow: hidden;
+  background: #1d1b26;
+}
+
+.reel {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(160deg, #ff8a5b, #c2255c 55%, #5f3dc4);
+}
+
+.reel-progress {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  height: 3px;
+  max-width: calc(100% - 16px);
+  border-radius: 2px;
+  background: #fff;
+  transition: width 0.1s linear;
+}
+
+.reel-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(2px);
+  opacity: 0.6;
+  animation: drift 3s ease-in-out infinite alternate;
+}
+
+.reel-blob.a {
+  width: 160px;
+  height: 160px;
+  top: 20%;
+  left: -20px;
+  background: #ffd43b;
+}
+
+.reel-blob.b {
+  width: 120px;
+  height: 120px;
+  bottom: 18%;
+  right: -10px;
+  background: #63e6be;
+  animation-delay: -1.5s;
+}
+
+@keyframes drift {
+  to {
+    transform: translate(40px, -30px) scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reel-blob,
+  .reward {
+    animation: none;
+  }
+}
+
+.reel-caption {
+  position: absolute;
+  bottom: 24px;
+  left: 16px;
+  right: 16px;
+  margin: 0;
+  color: #fff;
+  font-weight: 700;
+}
+
+.reel-locked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 24px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.reel-locked .lock {
+  font-size: 2.5rem;
+}
+
+/* Collection */
+.collection {
+  width: min(560px, 100%);
+}
+
+.collection-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.collection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.collection-grid li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  text-align: center;
+}
