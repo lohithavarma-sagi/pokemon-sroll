@@ -1,8 +1,11 @@
+import { APIProvider } from '@vis.gl/react-google-maps'
 import { MapProvider } from '@vis.gl/react-maplibre'
+import { GOOGLE_MAPS_API_KEY, MAP_PROVIDER } from '../../shared/config'
 import { useState } from 'react'
 import { DestinationPanel } from './components/DestinationPanel'
 import { LocationPermissionGate } from './components/LocationPermissionGate'
 import { MapView } from './components/MapView'
+import { MapViewGoogle } from './components/MapViewGoogle'
 import { RadiusSelector } from './components/RadiusSelector'
 import { VisitNotice } from './components/VisitNotice'
 import { useArrival } from './hooks/useArrival'
@@ -14,12 +17,19 @@ import { usePlacesProvider, useStepFree } from './hooks/usePlacesProvider'
 import './map.css'
 
 export function MapPage() {
-  return (
+  // Google Maps when a key is configured (see MAP_PROVIDER), otherwise free OpenStreetMap.
+  return MAP_PROVIDER === 'google' ? (
+    <APIProvider apiKey={GOOGLE_MAPS_API_KEY} libraries={['marker']}>
+      <MapExperience />
+    </APIProvider>
+  ) : (
     <MapProvider>
       <MapExperience />
     </MapProvider>
   )
 }
+
+const ActiveMapView = MAP_PROVIDER === 'google' ? MapViewGoogle : MapView
 
 function MapExperience() {
   const permission = useGeoPermission()
@@ -54,7 +64,7 @@ function MapExperience() {
   return (
     <div className="map-page">
       <div className="map-wrap">
-        <MapView
+        <ActiveMapView
           user={geo.coords}
           accuracy={geo.accuracy}
           radius={radius}

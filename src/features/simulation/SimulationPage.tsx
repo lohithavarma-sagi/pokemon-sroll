@@ -1,9 +1,8 @@
-import { Layer, Map, MapProvider, Marker, Source, useMap, type MapLayerMouseEvent } from '@vis.gl/react-maplibre'
-import { LngLat, type Marker as MarkerInstance } from 'maplibre-gl'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { MAP_STYLE_URL } from '../../shared/config'
+import { APIProvider } from '@vis.gl/react-google-maps'
+import { MapProvider } from '@vis.gl/react-maplibre'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { GOOGLE_MAPS_API_KEY, MAP_PROVIDER } from '../../shared/config'
 import { cancelVisit, markCompleted } from '../../shared/storage/visitStore'
-import { DestinationMarkers } from '../map/components/DestinationMarkers'
 import { DestinationPanel } from '../map/components/DestinationPanel'
 import { LocationPermissionGate } from '../map/components/LocationPermissionGate'
 import { RadiusSelector } from '../map/components/RadiusSelector'
@@ -14,12 +13,14 @@ import { usePlacesProvider, useStepFree } from '../map/hooks/usePlacesProvider'
 import { useRadius } from '../map/hooks/useRadius'
 import { isWithinArrivalRadius } from '../map/lib/arrival'
 import { distanceMeters, formatDistance } from '../map/lib/distance'
-import { circlePolygon, lineString } from '../map/lib/geojson'
 import type { Destination, LatLng } from '../map/types'
 import { CollectionDrawer, ReelPlayer, RewardModal } from './components/Overlays'
 import { bearingDeg, buildPath, headingDelta, offsetBy, pointAlong, walkedPart, type Path } from './lib/path'
 import type { Species } from './lib/scrollies'
 import { addWalked, consumeReel, grantVisitReward, useRewards } from './rewards'
+import type { SimMapEngine } from './maps/engine'
+import { SimMapGoogle } from './maps/SimMapGoogle'
+import { SimMapOsm } from './maps/SimMapOsm'
 import { computeWalkingRoute, type WalkingRoute } from './services/routes'
 import '../map/map.css'
 import './simulation.css'
@@ -32,9 +33,6 @@ const SPEEDS = [1, 5, 10, 25]
 const DAILY_GOAL_M = 2000
 /** Turn speed for A/D in first person, degrees per second. */
 const TURN_DPS = 90
-/** First-person camera: eye height and how far ahead it looks (metres). */
-const EYE_M = 3
-const LOOK_AHEAD_M = 40
 
 type ViewMode = 'first' | '3d' | '2d'
 type Dir = 'up' | 'down' | 'left' | 'right'
@@ -55,7 +53,6 @@ const VIEW_LABELS: [ViewMode, string][] = [
 ]
 
 const axis = (keys: Set<Dir>, pos: Dir, neg: Dir) => (keys.has(pos) ? 1 : 0) - (keys.has(neg) ? 1 : 0)
-const ll = (p: LatLng): [number, number] => [p.lng, p.lat]
 
 function useLatest<T>(value: T) {
   const ref = useRef(value)
@@ -77,8 +74,15 @@ interface WalkInfo {
   path: Path | null
 }
 
+/** Google Maps when a key is configured (see MAP_PROVIDER), otherwise free OpenStreetMap. */
+const ActiveSimMap = MAP_PROVIDER === 'google' ? SimMapGoogle : SimMapOsm
+
 export function SimulationPage() {
-  return (
+  return MAP_PROVIDER === 'google' ? (
+    <APIProvider apiKey={GOOGLE_MAPS_API_KEY} libraries={['marker']}>
+      <Simulation />
+    </APIProvider>
+  ) : (
     <MapProvider>
       <Simulation />
     </MapProvider>
@@ -132,22 +136,17 @@ function Simulation() {
   const headingRef = useRef(0)
   const [heading, setHeading] = useState(0)
 
-  const { sim: simMap, mini: miniMap } = useMap()
-  const walkerRef = useRef<MarkerInstance | null>(null)
-  const miniWalkerRef = useRef<MarkerInstance | null>(null)
+  /** The active map (OpenStreetMap or Google), driven through one small interface. */
+  const engineRef = useRef<SimMapEngine | null>(null)
+  const onEngine = useCallback((e: SimMapEngine | null) => {
+    engineRef.current = e
+  }, [])
 
   /** Places the camera at eye height on the walker, looking along `headingRef`. */
-  const applyFirstPerson = useCallback(
-    (p: LatLng) => {
-      const map = simMap?.getMap()
-      if (!map) return
-      const ahead = offsetBy(p, headingRef.current, LOOK_AHEAD_M)
-      const cam = map.calculateCameraOptionsFromTo(new LngLat(p.lng, p.lat), EYE_M, new LngLat(ahead.lng, ahead.lat), 1)
-      map.jumpTo(cam)
-    },
-    [simMap],
-  )
-  const applyFirstPersonRef = useLatest(applyFirstPerson)
+  const applyFirstPerson = useCallback((p: LatLng) => engineRef.current?.firstPerson(p, headingRef.current), [])
+  const onMapReady = useCallback(() => {
+    if (posRef.current && viewRef.current === 'first') applyFirstPerson(posRef.current)
+  }, [viewRef, applyFirstPerson])
 
   /** Finish the visit: mark complete (shared store) and grant the demo reward. */
   const complete = useCallback(() => {
@@ -242,7 +241,7 @@ function Simulation() {
     const tick = (t: number) => {
       const dt = Math.min(0.1, (t - last) / 1000)
       last = t
-      const map = simMap?.getMap()
+      const engine = engineRef.current
       const first = viewRef.current === 'first'
       const p0 = posRef.current
       const w = walkRef.current
@@ -274,13 +273,13 @@ function Simulation() {
           walkedAcc += step
           moved = true
         }
-      } else if (p0 && !w && map) {
+      } else if (p0 && !w && engine) {
         // Map views: arrows move relative to the map's bearing.
         const x = axis(keys, 'right', 'left')
         const y = axis(keys, 'up', 'down')
         if (x || y) {
           const rel = (Math.atan2(x, y) * 180) / Math.PI
-          posRef.current = offsetBy(p0, (map.getBearing() + rel + 360) % 360, step)
+          posRef.current = offsetBy(p0, (engine.bearing() + rel + 360) % 360, step)
           walkedAcc += step
           moved = true
         }
@@ -293,17 +292,10 @@ function Simulation() {
         turned = true
       }
 
-      if (moved && p) {
-        walkerRef.current?.setLngLat(ll(p))
-        miniWalkerRef.current?.setLngLat(ll(p))
-      }
-      if (p && (moved || turned)) {
-        if (first) {
-          applyFirstPersonRef.current(p)
-          miniMap?.getMap().jumpTo({ center: ll(p), bearing: headingRef.current })
-        } else if (map && followRef.current) {
-          map.jumpTo({ center: ll(p), ...(targetHeading !== null ? { bearing: headingRef.current } : {}) })
-        }
+      if (moved && p) engine?.placeWalker(p)
+      if (p && engine && (moved || turned)) {
+        if (first) engine.firstPerson(p, headingRef.current)
+        else if (followRef.current) engine.follow(p, targetHeading !== null ? headingRef.current : undefined)
       }
 
       const justEnded = !!w && !w.ended && w.traveled >= w.path.total
@@ -325,7 +317,7 @@ function Simulation() {
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [simMap, miniMap, speedRef, followRef, viewRef, checkArrivalRef, applyFirstPersonRef])
+  }, [speedRef, followRef, viewRef, checkArrivalRef])
 
   /** Teleport the walker (start point picking / back to real location). */
   const placeWalker = useCallback(
@@ -334,19 +326,18 @@ function Simulation() {
       walkRef.current = null
       setWalk(null)
       posRef.current = p
-      walkerRef.current?.setLngLat(ll(p))
-      miniWalkerRef.current?.setLngLat(ll(p))
+      engineRef.current?.placeWalker(p)
       setPos(p)
       setPickMode(false)
       if (viewRef.current === 'first') applyFirstPerson(p)
-      else simMap?.getMap().jumpTo({ center: ll(p), zoom: Math.max(simMap.getZoom(), 16.5) })
+      else engineRef.current?.jump(p)
     },
-    [simMap, visitsRef, viewRef, applyFirstPerson],
+    [visitsRef, viewRef, applyFirstPerson],
   )
 
   const onMapClick = useCallback(
-    (e: MapLayerMouseEvent) => {
-      if (pickModeRef.current) placeWalker({ lat: e.lngLat.lat, lng: e.lngLat.lng })
+    (p: LatLng) => {
+      if (pickModeRef.current) placeWalker(p)
     },
     [pickModeRef, placeWalker],
   )
@@ -354,21 +345,15 @@ function Simulation() {
   const setView = (mode: ViewMode) => {
     setViewState(mode)
     setFollow(true)
-    const map = simMap?.getMap()
+    const engine = engineRef.current
     const p = posRef.current
-    if (!map || !p) return
+    if (!engine || !p) return
     if (mode === 'first') {
-      headingRef.current = map.getBearing()
+      headingRef.current = engine.bearing()
       setHeading(headingRef.current)
       applyFirstPerson(p)
     } else {
-      map.easeTo({
-        center: ll(p),
-        zoom: mode === '3d' ? 17.2 : 16.5,
-        pitch: mode === '3d' ? 60 : 0,
-        bearing: headingRef.current,
-        duration: 700,
-      })
+      engine.showMap(mode, p, headingRef.current)
     }
   }
   const rotate = (deg: number) => {
@@ -377,18 +362,14 @@ function Simulation() {
       setHeading(headingRef.current)
       applyFirstPerson(posRef.current)
     } else {
-      const map = simMap?.getMap()
-      map?.easeTo({ bearing: map.getBearing() + deg, duration: 300 })
+      engineRef.current?.rotate(deg)
     }
   }
   const recenter = () => {
     setFollow(true)
-    if (posRef.current) simMap?.getMap().easeTo({ center: ll(posRef.current), duration: 400 })
+    if (posRef.current) engineRef.current?.recenter(posRef.current)
   }
 
-  const radiusShape = useMemo(() => (pos ? circlePolygon(pos, radius) : null), [pos, radius])
-  const routeShape = useMemo(() => (walk?.path ? lineString(walk.path.points) : null), [walk])
-  const walkedShape = useMemo(() => (walk?.path ? lineString(walkedPart(walk.path, progress)) : null), [walk, progress])
 
   // ----- Before we have a starting point -----
   if (!pos && !manualStart) {
@@ -416,102 +397,28 @@ function Simulation() {
   const target = selected ?? shown.find((d) => d.id === focusedId) ?? null
   const targetRel = target && pos ? headingDelta(heading, bearingDeg(pos, target.location)) : 0
 
-  const overlays = (
-    <>
-      {radiusShape && (
-        <Source type="geojson" data={radiusShape}>
-          <Layer type="fill" paint={{ 'fill-color': '#7048e8', 'fill-opacity': 0.07 }} />
-          <Layer type="line" paint={{ 'line-color': '#7048e8', 'line-opacity': 0.7, 'line-width': 2 }} />
-        </Source>
-      )}
-      {routeShape && (
-        <Source type="geojson" data={routeShape}>
-          <Layer
-            type="line"
-            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{ 'line-color': '#7048e8', 'line-opacity': 0.55, 'line-width': 7 }}
-          />
-        </Source>
-      )}
-      {walkedShape && (
-        <Source type="geojson" data={walkedShape}>
-          <Layer
-            type="line"
-            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{ 'line-color': '#1c7ed6', 'line-opacity': 0.95, 'line-width': 7 }}
-          />
-        </Source>
-      )}
-    </>
-  )
-
   return (
     <div className={first ? 'map-page sim-page fp' : 'map-page sim-page'}>
       <div className="map-wrap">
-        <Map
-          id="sim"
-          initialViewState={
-            pos
-              ? { longitude: pos.lng, latitude: pos.lat, zoom: 18, pitch: 80 }
-              : { longitude: 0, latitude: 20, zoom: 1.5 }
-          }
-          maxPitch={85}
-          mapStyle={MAP_STYLE_URL}
-          style={{ width: '100%', height: '100%' }}
-          onClick={onMapClick}
-          onDragStart={() => setFollow(false)}
-          onLoad={() => posRef.current && viewRef.current === 'first' && applyFirstPerson(posRef.current)}
-        >
-          {pos && (
-            <>
-              {overlays}
-              <DestinationMarkers
-                destinations={shown}
-                statusOf={statusOf}
-                selectedId={selected?.id ?? null}
-                focusedId={focusedId}
-                onMarkerClick={setFocusedId}
-              />
-              {!first && (
-                <Marker ref={walkerRef} longitude={pos.lng} latitude={pos.lat} anchor="bottom" style={{ zIndex: 10 }}>
-                  <div className="walker">
-                    <span className="walker-label">You (simulated)</span>
-                    <div className="user-dot">
-                      <span className="user-dot-pulse" />
-                    </div>
-                  </div>
-                </Marker>
-              )}
-            </>
-          )}
-        </Map>
-
-        {first && pos && (
-          <div className="sim-map-frame minimap" aria-label="Minimap">
-            <Map
-              id="mini"
-              initialViewState={{ longitude: pos.lng, latitude: pos.lat, zoom: 16.3, bearing: heading }}
-              mapStyle={MAP_STYLE_URL}
-              style={{ width: '100%', height: '100%' }}
-              interactive={false}
-              attributionControl={false}
-            >
-              {overlays}
-              <DestinationMarkers
-                destinations={shown}
-                statusOf={statusOf}
-                selectedId={selected?.id ?? null}
-                focusedId={focusedId}
-                onMarkerClick={setFocusedId}
-              />
-              <Marker ref={miniWalkerRef} longitude={pos.lng} latitude={pos.lat} anchor="center">
-                <div className="user-dot">
-                  <span className="user-dot-pulse" />
-                </div>
-              </Marker>
-            </Map>
-          </div>
-        )}
+        <ActiveSimMap
+          pos={pos}
+          first={first}
+          heading={heading}
+          radius={radius}
+          routePoints={walk?.path ? walk.path.points : null}
+          walkedPoints={walk?.path ? walkedPart(walk.path, progress) : null}
+          markers={{
+            destinations: shown,
+            statusOf,
+            selectedId: selected?.id ?? null,
+            focusedId,
+            onMarkerClick: setFocusedId,
+          }}
+          onEngine={onEngine}
+          onReady={onMapReady}
+          onMapClick={onMapClick}
+          onUserDrag={() => setFollow(false)}
+        />
 
         {/* Top: radius + rewards */}
         <div className="map-toolbar sim-toolbar">

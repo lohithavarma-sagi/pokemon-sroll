@@ -18,7 +18,21 @@ Owner of this feature: the map and destination discovery part of Scrollies (see 
 | Find nearby **public places** (parks, libraries, squares) with Google Places | **Random Scrollie spawns** by default. Public places are still available as a setting. | Spawns at random spots spread players out, instead of sending everyone to the same landmarks. Set `DESTINATION_SOURCE = 'places'` in `src/shared/config.ts` to switch back. |
 | Walking directions through Google Maps | Link to **openstreetmap.org** walking directions | Free, no key, works on phones. |
 
-If the team needs Google Maps specifically (for example, a judging requirement), the destination logic, cache, filter and UI don't depend on the map library. Only `MapView.tsx` and `DestinationMarkers.tsx` would change.
+### Google Maps is now an option
+
+The map display on `/map` and `/simulate` can use **Google Maps** or free **OpenStreetMap**, with the same pins, pulsing dot, walker, route lines and camera animations on both. Spawns, routes and safety rules stay on OpenStreetMap either way.
+
+- With `VITE_GOOGLE_MAPS_API_KEY` in `.env.local`, Google Maps is used. Without a key, OpenStreetMap is used, so teammates without a key still get a working map.
+- Add `?map=osm` or `?map=google` to any page URL to switch. The choice is remembered in that browser.
+- `VITE_MAP_PROVIDER=osm` in `.env.local` makes OpenStreetMap the default even with a key.
+- For 3D tilt on Google, create a free vector **Map ID** (Google Cloud Console → Map Management → Create Map ID → JavaScript, Vector) and set `VITE_GOOGLE_MAP_ID`. Without one, `DEMO_MAP_ID` is used.
+- On Google, "First person" is the map tilted to its maximum (67.5°) at street level, because Google's map can't go fully to eye level.
+
+**Keeping it free:** only map loads use Google's quota (one per page view, two in first person because of the minimap). Google's free monthly allowance for map loads covers a class project; check the current numbers on Google's pricing page. To make overspending impossible, cap it:
+
+1. Google Cloud Console → **APIs & Services** → **Maps JavaScript API** → **Quotas & System Limits**.
+2. Edit **Map loads per day** and set it to **300** (about 9,000 a month).
+3. Once the cap is hit, the map stops loading for the rest of the day instead of billing. Use `?map=osm` to keep working.
 
 ## How spawns are kept safe and fair
 
@@ -33,7 +47,7 @@ If the team needs Google Maps specifically (for example, a judging requirement),
 
 | Purpose | Service | Limits |
 | --- | --- | --- |
-| Map tiles | OpenFreeMap | None |
+| Map tiles | OpenFreeMap (or Google Maps with a key) | None (Google: capped daily, see above) |
 | Walkways and places | Overpass API (two public servers) | Fair use (~10k requests/day per user) |
 | Walking routes (simulation) | FOSSGIS OSRM, foot profile | Fair use |
 | Address search (Cozy World) | Nominatim | 1 request/second, search on submit only |

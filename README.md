@@ -21,6 +21,8 @@ Everything runs on free, keyless OpenStreetMap services: no API keys, no billing
 
 All are public, fair-use services, so the app caches results and keeps requests low. Map data © OpenStreetMap contributors.
 
+Optional: put `VITE_GOOGLE_MAPS_API_KEY=...` in `.env.local` (gitignored) to draw the map with Google Maps instead. Add `?map=osm` to any URL to switch back. See [docs/map-discovery.md](docs/map-discovery.md#google-maps-is-now-an-option) for the free daily cap.
+
 For the map feature's decisions, safety rules and status, see [docs/map-discovery.md](docs/map-discovery.md).
 
 ## Structure

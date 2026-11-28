@@ -4,8 +4,9 @@ import { MAP_STYLE_URL } from '../../../shared/config'
 import { circlePolygon } from '../lib/geojson'
 import type { Destination, LatLng, Radius, VisitStatus } from '../types'
 import { DestinationMarkers } from './DestinationMarkers'
+import { UserDot } from './DestinationPin'
 
-interface Props {
+export interface MapViewProps {
   user: LatLng
   accuracy: number | null
   radius: Radius
@@ -20,7 +21,7 @@ interface Props {
 const ZOOM_FOR_RADIUS: Record<Radius, number> = { 100: 17.4, 250: 16.3, 500: 15.3 }
 
 /** Fits the view to the user + search radius when the radius changes or on "recenter". */
-function ViewController({ user, radius, recenterSignal }: Pick<Props, 'user' | 'radius' | 'recenterSignal'>) {
+function ViewController({ user, radius, recenterSignal }: Pick<MapViewProps, 'user' | 'radius' | 'recenterSignal'>) {
   const { current: map } = useMap()
   useEffect(() => {
     map?.easeTo({ center: [user.lng, user.lat], zoom: ZOOM_FOR_RADIUS[radius], duration: 600 })
@@ -48,7 +49,7 @@ export function MapView({
   focusedId,
   onMarkerClick,
   recenterSignal,
-}: Props) {
+}: MapViewProps) {
   const focused = destinations.find((d) => d.id === focusedId)?.location ?? null
   const radiusShape = useMemo(() => circlePolygon(user, radius), [user, radius])
   const accuracyShape = useMemo(
@@ -76,9 +77,7 @@ export function MapView({
       )}
 
       <Marker longitude={user.lng} latitude={user.lat} anchor="center" style={{ zIndex: 5 }}>
-        <div className="user-dot" aria-label="Your location">
-          <span className="user-dot-pulse" />
-        </div>
+        <UserDot />
       </Marker>
 
       <DestinationMarkers
