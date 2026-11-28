@@ -1,0 +1,82 @@
+/**
+ * Shared data contract for every Pokémon Scroll module.
+ * Map, Creature Dex, Trainer Studio and Adventure HQ all import from here.
+ *
+ * Units: GameState distances are kilometres; Destination distances are metres.
+ * Timestamps are ISO 8601 strings.
+ */
+
+export type Rarity = "common" | "uncommon" | "rare" | "epic" | "legendary";
+
+export interface Creature {
+  id: string;
+  name: string;
+  rarity: Rarity;
+  element: string;
+  image: string;
+  description: string;
+}
+
+export interface OwnedCreature {
+  creatureId: string;
+  quantity: number;
+  discoveredAt: string;
+}
+
+export interface AvatarConfig {
+  skin: string;
+  hair: string;
+  shirt: string;
+  pants: string;
+  accessory: string;
+}
+
+export interface GameState {
+  username: string;
+  reelPasses: number;
+  collection: OwnedCreature[];
+  avatar: AvatarConfig;
+  dailyDistance: number;
+  weeklyDistance: number;
+  totalDistance: number;
+  dailyGoal: number;
+  weeklyGoal: number;
+  destinationsVisited: number;
+}
+
+export interface Destination {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  walkingDistanceMeters: number;
+  category: string;
+  description: string;
+  completed: boolean;
+}
+
+export interface GameActions {
+  refreshGame: () => Promise<void>;
+
+  completeDestination: (
+    destinationId: string,
+    latitude: number,
+    longitude: number,
+    accuracy: number,
+  ) => Promise<Creature>;
+
+  saveAvatar: (avatar: AvatarConfig) => Promise<void>;
+
+  saveWalkingSession: (distanceKm: number) => Promise<void>;
+
+  updateGoals: (daily: number, weekly: number) => Promise<void>;
+}
+
+/** "demo" keeps everything in this browser; "supabase" uses the real account. */
+export type DataMode = "demo" | "supabase";
+
+/** A creature joined with the player's ownership record. */
+export interface DiscoveredCreature {
+  creature: Creature;
+  owned: OwnedCreature;
+}
