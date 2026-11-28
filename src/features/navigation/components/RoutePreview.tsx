@@ -1,4 +1,4 @@
-import { Navigation, RotateCw } from "lucide-react";
+import { Footprints, Navigation, RotateCw } from "lucide-react";
 import type { Destination, LatLng } from "../../map/types";
 import { startVisit } from "../../../shared/storage/visitStore";
 import CreatureImage from "../../../components/CreatureImage";
@@ -16,10 +16,12 @@ interface RoutePreviewProps {
   error: string | null;
   origin: LatLng | null;
   onRetry: () => void;
+  /** Demo mode only: walk the route automatically, without moving. */
+  onDemoWalk?: () => void;
 }
 
 /** Walking route summary for the selected checkpoint, with the Start Navigation action. */
-export default function RoutePreview({ destination, route, status, error, origin, onRetry }: RoutePreviewProps) {
+export default function RoutePreview({ destination, route, status, error, origin, onRetry, onDemoWalk }: RoutePreviewProps) {
   const direction = origin ? COMPASS[Math.round(bearingBetween(origin, destination.location) / 45) % 8] : null;
   const scrollie = scrollieForCheckpoint(destination.id);
   return (
@@ -62,6 +64,12 @@ export default function RoutePreview({ destination, route, status, error, origin
       >
         <Navigation size={16} aria-hidden="true" /> Start navigation
       </button>
+      {onDemoWalk && (
+        <button type="button" className="btn btn--gold btn--block" disabled={status !== "ready" || !route} onClick={onDemoWalk}>
+          <Footprints size={16} aria-hidden="true" /> Demo walk
+        </button>
+      )}
+      {onDemoWalk && <p className="route-preview__demo">Demo walk follows this real route for you. Demo data only.</p>}
     </section>
   );
 }

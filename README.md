@@ -1,52 +1,62 @@
 # Pokémon Scroll
 
-A location-based creature-collecting adventure that trades endless scrolling for real-world exploration. Visit nearby Discovery Points, collect Scrollies and earn **Reel Passes**. Each pass unlocks one Instagram Reel through the companion browser extension.
+A location-based Scrollie-collecting adventure that trades endless scrolling for real-world exploration. Walk to a real nearby place, collect the Scrollie waiting there and earn a **Reel Pass**. Each pass unlocks exactly one Instagram Reel through the companion Chrome extension — then Reels lock until you walk again.
 
-## Features
+## How it plays
 
-- **Adventure HQ:** your trainer standing in the world, with Reel Passes, Scrollie Dex progress, exploration goals and a Scrollie inventory.
-- **Explore World:** a real map of nearby Discovery Points with arrival check-ins.
-- **Scrollie Dex:** your collection of Scrollies across five rarities.
-- **Trainer Studio:** customise your trainer's look.
+**Customise your trainer → pick a Scrollie on the map → follow the walking route → reach the checkpoint → collect that Scrollie → earn a Reel Pass → watch one Reel → walk again.**
 
-There are no levels, streaks, leaderboards or paid rewards. You just explore.
+- **Adventure HQ** — your 3D trainer in the world, Reel Passes, Scrollie Dex progress, exploration goals and recent Scrollies.
+- **Explore World** — a live map of real, public places near you (100 / 250 / 500 m). Each checkpoint shows the Scrollie waiting there. Pick one to see the real walking route, then **Start navigation** (real GPS) or **Demo walk** (demo mode: the trainer walks the route for you).
+- **Scrollie Dex** — the discovery journal of every Scrollie you've found.
+- **Trainer Studio** — the fitting room: hair, outfits, accessories and colours on the 3D trainer.
+- **Reel limit** — out of passes? The site and the extension both tell you: no more scrolls, go walk.
 
-## Getting started
+No levels, streaks, leaderboards or paid rewards. Walking goals are personal and never affect rewards.
+
+## Run it
+
+Requires Node.js 20+.
 
 ```bash
 npm install
 npm run dev          # http://localhost:5173
 ```
 
-With no environment variables set, the app runs in **demo mode** with sample progress stored only in your browser. To use real accounts:
+With no environment variables the app runs in **demo mode**: progress is stored in your browser and the Demo walk is available. Real GPS works on `localhost` or any **https** address (browsers block location on plain `http://` network addresses).
+
+## Chrome extension (Reel limit)
+
+1. Open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**.
+2. **Load unpacked** → choose the `extension/` folder.
+3. Keep the game open at `http://localhost:5173` — the extension reads your Reel Passes from it.
+4. Open Instagram Reels: each scroll spends one pass. When they run out, Reels lock and a **"No more scrolls"** pop-up sends you back to walk.
+
+## Real accounts (optional)
 
 ```bash
-cp .env.example .env.local   # add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY
+cp .env.example .env.local   # VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY
 ```
 
-Then apply `supabase/migrations/` to your Supabase project.
+Apply `supabase/migrations/` to your Supabase project. For AI-picked checkpoints, deploy `supabase/functions/select-checkpoints` and set the `GEMINI_API_KEY` secret (never put it in the website).
 
 ## Scripts
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Start the development server |
-| `npm run build` | Type-check and build for production |
-| `npm run typecheck` | TypeScript check only |
+| `npm run dev` | Development server |
+| `npm run build` | Type-check and production build |
+| `npm run typecheck` | TypeScript check |
 | `npm run lint` | ESLint |
+| `npm test` | Unit tests |
 | `npm run preview` | Preview the production build |
 
 ## Tech stack
 
-React 18, TypeScript (strict), Vite, React Router, Lucide icons, Supabase (Auth, Postgres with Row Level Security).
+React 18, TypeScript, Vite, React Router · MapLibre GL + OpenFreeMap tiles, Overpass and OSRM (OpenStreetMap, free and keyless) · three.js + React Three Fiber (3D trainer) · Supabase (Auth, Postgres with row-level security, Edge Functions) · Gemini 2.5 Flash (checkpoint curation, optional) · Chrome extension (Manifest V3).
 
-## Deployment
+## Team
 
-This is a single-page app, so every route must serve `index.html`:
+Adventure HQ and integration · Explore World map (Yifan) · Trainer Studio, Scrollie Dex and Reel extension (Aubrey) · Scrollie artwork (Missy).
 
-- **Vercel:** `vercel.json` → `{ "rewrites": [{ "source": "/(.*)", "destination": "/" }] }`
-- **Netlify:** `public/_redirects` → `/*  /index.html  200`
-
-## Team integration
-
-See [docs/INTEGRATION.md](docs/INTEGRATION.md) for module ownership, the shared data contract, the design system and the merge procedure.
+See [docs/INTEGRATION.md](docs/INTEGRATION.md) for module ownership and the shared data contract.

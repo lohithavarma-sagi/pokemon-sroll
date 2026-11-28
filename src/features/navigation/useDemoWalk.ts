@@ -3,7 +3,7 @@ import type { GeoState } from "../map/hooks/useGeolocation";
 import { pointAlong, WALKING_SPEED_MPS } from "./routeMath";
 import type { WalkingRoute } from "./routing";
 
-const TICK_MS = 1000;
+const TICK_MS = 250;
 
 /**
  * Demo only: produces location readings that walk along a real route at a

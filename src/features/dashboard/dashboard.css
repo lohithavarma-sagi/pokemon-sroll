@@ -682,3 +682,20 @@ a.slot:hover {
     display: none;
   }
 }
+
+/* Out-of-passes pop-up */
+.out-of-passes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 3px dashed var(--ink);
+  border-radius: var(--radius-md);
+  background: var(--butter);
+}
+
+.out-of-passes .num {
+  font-size: 3rem;
+  color: var(--ink);
+}

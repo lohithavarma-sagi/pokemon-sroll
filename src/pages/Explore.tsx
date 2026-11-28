@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { MapPage } from "../features/map/MapPage";
 import type { ArrivalHandler } from "../features/map/hooks/useArrival";
-import { cancelVisit } from "../shared/storage/visitStore";
+import { cancelVisit, startVisit } from "../shared/storage/visitStore";
 import { recordClaim, wasClaimedToday } from "../features/navigation/claimGuard";
 import EncounterModal, { type EncounterState } from "../features/navigation/components/EncounterModal";
 import NavHud from "../features/navigation/components/NavHud";
@@ -173,7 +173,18 @@ export default function Explore() {
   const panelTop = (
     <>
       {nav.selected && !nav.isActive && (
-        <RoutePreview destination={nav.selected} route={nav.route} status={nav.status} error={nav.error} origin={fix?.coords ?? null} onRetry={nav.retry} />
+        <RoutePreview destination={nav.selected} route={nav.route} status={nav.status} error={nav.error} origin={fix?.coords ?? null} onRetry={nav.retry}
+          onDemoWalk={
+            isDemo
+              ? () => {
+                  if (!nav.selected) return;
+                  changeViewMode("third");
+                  startVisit(nav.selected);
+                  setDemoRunning(true);
+                }
+              : undefined
+          }
+        />
       )}
       <WalkPanel
         game={game}
