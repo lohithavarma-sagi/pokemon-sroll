@@ -20,7 +20,7 @@
   border: 1px solid var(--line-strong);
   border-top: 2px solid var(--color-action);
   border-radius: var(--radius-md);
-  background: rgba(27, 37, 44, 0.94);
+  background: #fffdf8;
   box-shadow: var(--shadow-modal);
 }
 

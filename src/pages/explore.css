@@ -21,8 +21,8 @@
   --muted: var(--text-secondary);
   --border: var(--line-strong);
   --accent: var(--color-action);
-  --accent-contrast: #0f2621;
-  --accent-soft: rgba(68, 183, 139, 0.14);
+  --accent-contrast: #2c3e55;
+  --accent-soft: rgba(93, 204, 122, 0.2);
   --done: var(--text-tertiary);
   --shadow: var(--shadow-hud);
   --radius: var(--radius-md);
@@ -52,7 +52,7 @@
 .explore-map .btn-primary {
   --btn-bg: var(--color-action);
   --btn-bg-hover: #4fc497;
-  --btn-fg: #0f2621;
+  --btn-fg: #2c3e55;
   --btn-border: transparent;
 }
 
@@ -76,13 +76,13 @@
 
 /* Hard-coded light colours in the module, adjusted for the dark shell. */
 .explore-map .badge-open {
-  background: rgba(57, 127, 179, 0.18);
-  color: #8fc0e3;
+  background: #d7f1ff;
+  color: #1d6496;
 }
 
 .explore-map .badge-done {
-  background: rgba(68, 183, 139, 0.16);
-  color: #7fd3ae;
+  background: #dff8e4;
+  color: #1f7a42;
 }
 
 .explore-map .visit-notice.arrived {
@@ -99,7 +99,7 @@
 }
 
 .explore-map .skeleton {
-  background: linear-gradient(90deg, #222e36 25%, #2a3842 50%, #222e36 75%);
+  background: linear-gradient(90deg, #e7f3fb 25%, #fff 50%, #e7f3fb 75%);
   background-size: 200% 100%;
 }
 
@@ -122,7 +122,7 @@
   padding: var(--space-3) var(--space-10) var(--space-3) var(--space-3);
   transform: translateX(-50%);
   border-bottom: 2px solid var(--rarity-color, var(--color-action));
-  background: rgba(27, 37, 44, 0.96);
+  background: #fffdf8;
   animation: rise-in var(--duration-slow) var(--ease-out);
 }
 

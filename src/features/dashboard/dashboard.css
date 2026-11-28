@@ -65,15 +65,15 @@
 .world__ring {
   width: 190px;
   height: 46px;
-  border: 2px solid rgba(244, 246, 242, 0.7);
-  background: rgba(244, 246, 242, 0.08);
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.28);
 }
 
 .world__range {
   width: 720px;
   height: 170px;
-  border: 1px solid rgba(244, 246, 242, 0.28);
-  background: radial-gradient(closest-side, rgba(57, 127, 179, 0.1), rgba(57, 127, 179, 0));
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0));
 }
 
 .world__ring::after {
@@ -84,7 +84,7 @@
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  border: 2px solid rgba(244, 246, 242, 0.6);
+  border: 3px solid rgba(255, 255, 255, 0.75);
   animation: ring-pulse 2.8s ease-out infinite;
 }
 
@@ -279,19 +279,23 @@ a.dock-card:hover {
   min-width: 260px;
   height: 60px;
   padding: 0 var(--space-4) 0 var(--space-5);
-  border-radius: var(--radius-md);
-  background: var(--color-action);
-  color: #0f2621;
-  box-shadow: 0 10px 24px rgba(10, 22, 20, 0.4), inset 0 -3px 0 rgba(15, 38, 33, 0.25);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: #ffe15a;
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--ink);
   transition: background var(--duration-fast), transform var(--duration-fast);
 }
 
 .explore-cta:hover {
-  background: #4fc497;
+  background: #ffe98a;
+  transform: translateY(1px);
+  box-shadow: 0 4px 0 var(--ink);
 }
 
 .explore-cta:active {
-  transform: translateY(1px);
+  transform: translateY(5px);
+  box-shadow: 0 0 0 var(--ink);
 }
 
 .explore-cta__text {
@@ -435,9 +439,9 @@ a.dock-card:hover {
   display: flex;
   flex-direction: column;
   height: 100%;
-  border: 1px solid var(--line);
-  border-bottom: 2px solid var(--rarity-color);
-  border-radius: var(--radius-sm);
+  border: 3px solid var(--ink);
+  border-bottom: 5px solid var(--rarity-color);
+  border-radius: 16px;
   background: var(--surface-1);
   overflow: hidden;
   transition: border-color var(--duration-fast), background var(--duration-fast);
@@ -484,12 +488,14 @@ a.slot:hover {
   right: 6px;
   padding: 1px 5px;
   border-radius: var(--radius-xs);
-  background: rgba(18, 25, 30, 0.85);
+  background: #fffdf8;
+  border: 2px solid var(--ink);
+  color: var(--ink);
   font-size: var(--text-sm);
 }
 
 .slot--empty {
-  background: rgba(27, 37, 44, 0.45);
+  background: rgba(255, 253, 248, 0.55);
   border-style: solid;
   border-bottom: 1px solid var(--line);
   color: var(--text-tertiary);

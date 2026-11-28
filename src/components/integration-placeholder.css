@@ -44,7 +44,7 @@
   border: 1px solid var(--line-strong);
   border-left: 2px solid var(--color-nav);
   border-radius: var(--radius-xs);
-  background: rgba(18, 25, 30, 0.6);
+  background: #fffdf8;
   color: var(--text-secondary);
   font-size: var(--text-sm);
 }
@@ -75,7 +75,7 @@
   border: 1px solid var(--line-strong);
   border-left: 2px solid var(--rarity-color, var(--color-action));
   border-radius: var(--radius-sm);
-  background: rgba(27, 37, 44, 0.85);
+  background: #fffdf8;
   animation: rise-in var(--duration-slow) var(--ease-out);
 }
 
@@ -97,7 +97,7 @@
   border: 1px solid var(--line-strong);
   border-bottom: 2px solid var(--rarity-color, var(--line-strong));
   border-radius: var(--radius-md);
-  background: rgba(27, 37, 44, 0.7);
+  background: #fff6e4;
   padding: 10%;
 }
 

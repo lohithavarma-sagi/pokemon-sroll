@@ -1,45 +1,46 @@
 /* ==========================================================================
    Pokémon Scroll — shared design system
-   Natural palette, sharp geometry, restrained accents.
+   Cute pixel Wii menu: sky, cream channels, round corners.
    Breakpoints (media queries can't read variables): sm 640 · md 900 · lg 1200.
    ========================================================================== */
 
 :root {
   /* Palette */
-  --color-forest: #142d29;
-  --color-terrain: #689b68;
-  --color-teal: #237d83;
-  --color-slate: #1b252c;
-  --color-sand: #dcd9c9;
-  --color-cloud: #f4f6f2;
-  --color-action: #44b78b;
-  --color-nav: #397fb3;
-  --color-gold: #ddb451;
-  --color-error: #e06a5f;
+  --ink: #2c3e55;
+  --color-forest: #2c3e55;
+  --color-terrain: #7dce6a;
+  --color-teal: #3aa0d8;
+  --color-slate: #2c3e55;
+  --color-sand: #ffe58a;
+  --color-cloud: #fffdf8;
+  --color-action: #5dcc7a;
+  --color-nav: #3aa0d8;
+  --color-gold: #ffd15c;
+  --color-error: #e06a7a;
 
   /* Surfaces */
-  --surface-0: #12191e;                          /* page */
-  --surface-1: #1b252c;                          /* panels */
-  --surface-2: #222e36;                          /* raised rows, inputs */
-  --surface-hud: rgba(20, 29, 34, 0.84);         /* overlays on the world */
-  --line: rgba(244, 246, 242, 0.09);
-  --line-strong: rgba(244, 246, 242, 0.18);
+  --surface-0: #e7f6ff;
+  --surface-1: #fffdf8;
+  --surface-2: #fff3c4;
+  --surface-hud: rgba(255, 253, 248, 0.94);
+  --line: #d7e8f4;
+  --line-strong: #b7d0e4;
 
   /* Text */
-  --text-primary: #f4f6f2;
-  --text-secondary: #a9b4ad;
-  --text-tertiary: #76837c;
+  --text-primary: #2c3e55;
+  --text-secondary: #5c7390;
+  --text-tertiary: #7d93ab;
 
   /* Rarity — applied via data-rarity="…" */
-  --rarity-common: #9aa59f;
-  --rarity-uncommon: #44b78b;
-  --rarity-rare: #4b8fc2;
-  --rarity-epic: #9b82c9;
-  --rarity-legendary: #ddb451;
+  --rarity-common: #7d93ab;
+  --rarity-uncommon: #2faf62;
+  --rarity-rare: #3aa0d8;
+  --rarity-epic: #b07adf;
+  --rarity-legendary: #e2a117;
 
   /* Typography */
-  --font-display: "Barlow Condensed", "Arial Narrow", "Segoe UI", system-ui, sans-serif;
-  --font-body: "Inter Variable", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Pixelify Sans", "Nunito", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
   --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
@@ -60,13 +61,13 @@
   --space-10: 40px;
 
   /* Geometry */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
+  --radius-xs: 8px;
+  --radius-sm: 14px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
 
-  --shadow-hud: 0 6px 20px rgba(6, 12, 14, 0.35);
-  --shadow-modal: 0 24px 60px rgba(6, 12, 14, 0.6);
+  --shadow-hud: 0 8px 0 rgba(44, 62, 85, 0.08);
+  --shadow-modal: 8px 10px 0 rgba(44, 62, 85, 0.16);
 
   /* Motion */
   --duration-fast: 120ms;
@@ -95,7 +96,7 @@
   --color-path: var(--color-sand);
   --font-heading: var(--font-display);
 
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 /* ---------------------------------------------------------------- base */
@@ -116,7 +117,7 @@ body {
   font-size: var(--text-md);
   line-height: 1.5;
   color: var(--text-primary);
-  background: var(--surface-0);
+  background: linear-gradient(180deg, #c5ecff 0%, #e7f7ff 48%, #f4ffe8 100%);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
@@ -255,8 +256,9 @@ button {
   min-width: 0;
   padding: var(--space-5);
   background: var(--surface-1);
-  border: 1px solid var(--line);
+  border: 3px solid var(--ink);
   border-radius: var(--radius-md);
+  box-shadow: 5px 5px 0 rgba(44, 62, 85, 0.08);
 }
 
 .game-panel--flush {
@@ -266,11 +268,9 @@ button {
 
 .hud {
   background: var(--surface-hud);
-  border: 1px solid var(--line);
+  border: 3px solid var(--ink);
   border-radius: var(--radius-md);
-  backdrop-filter: blur(10px) saturate(120%);
-  -webkit-backdrop-filter: blur(10px) saturate(120%);
-  box-shadow: var(--shadow-hud);
+  box-shadow: 5px 5px 0 rgba(44, 62, 85, 0.1);
 }
 
 .panel-header {
@@ -296,39 +296,44 @@ button {
 
 /* ---------------------------------------------------------------- buttons */
 .btn {
-  --btn-bg: var(--surface-2);
-  --btn-bg-hover: #2a3842;
-  --btn-fg: var(--text-primary);
-  --btn-border: var(--line-strong);
+  --btn-bg: #fffdf8;
+  --btn-bg-hover: #fff3c4;
+  --btn-fg: var(--ink);
+  --btn-border: var(--ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   min-height: 40px;
   padding: 0 var(--space-4);
-  border: 1px solid var(--btn-border);
-  border-radius: var(--radius-sm);
+  border: 3px solid var(--btn-border);
+  border-radius: 14px;
   background: var(--btn-bg);
   color: var(--btn-fg);
   font-family: var(--font-display);
   font-size: var(--text-md);
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
+  box-shadow: 0 4px 0 var(--ink);
   transition:
     background var(--duration-fast),
     border-color var(--duration-fast),
-    transform var(--duration-fast);
+    transform var(--duration-fast),
+    box-shadow var(--duration-fast);
 }
 
 .btn:hover:not(:disabled) {
   background: var(--btn-bg-hover);
+  transform: translateY(1px);
+  box-shadow: 0 3px 0 var(--ink);
 }
 
 .btn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--ink);
 }
 
 .btn:disabled {
@@ -337,17 +342,17 @@ button {
 }
 
 .btn--primary {
-  --btn-bg: var(--color-action);
-  --btn-bg-hover: #4fc497;
-  --btn-fg: #0f2621;
-  --btn-border: transparent;
+  --btn-bg: #7ee08a;
+  --btn-bg-hover: #9aebA4;
+  --btn-fg: var(--ink);
+  --btn-border: var(--ink);
 }
 
 .btn--gold {
-  --btn-bg: var(--color-gold);
-  --btn-bg-hover: #e6c066;
-  --btn-fg: #2b2209;
-  --btn-border: transparent;
+  --btn-bg: #ffe15a;
+  --btn-bg-hover: #ffe98a;
+  --btn-fg: var(--ink);
+  --btn-border: var(--ink);
 }
 
 .btn--secondary {
@@ -356,13 +361,17 @@ button {
 
 .btn--ghost {
   --btn-bg: transparent;
-  --btn-bg-hover: rgba(244, 246, 242, 0.07);
+  --btn-bg-hover: rgba(255, 255, 255, 0.7);
   --btn-border: transparent;
   --btn-fg: var(--text-secondary);
+  box-shadow: none;
 }
 
-.btn--ghost:hover:not(:disabled) {
+.btn--ghost:hover:not(:disabled),
+.btn--ghost:active:not(:disabled) {
   color: var(--text-primary);
+  box-shadow: none;
+  transform: none;
 }
 
 .btn--danger {
@@ -412,10 +421,11 @@ button {
 
 /* ---------------------------------------------------------------- progress */
 .progress {
-  --progress-color: var(--color-action);
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(244, 246, 242, 0.1);
+  --progress-color: #5dcc7a;
+  height: 8px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: #fff;
   overflow: hidden;
 }
 
@@ -518,7 +528,7 @@ button {
   display: grid;
   place-items: center;
   padding: var(--space-4);
-  background: rgba(8, 13, 16, 0.7);
+  background: rgba(44, 90, 130, 0.35);
   animation: fade-in var(--duration-base) var(--ease-out);
 }
 
@@ -528,8 +538,7 @@ button {
   max-height: calc(100dvh - 2 * var(--space-4));
   overflow-y: auto;
   padding: var(--space-6);
-  border: 1px solid var(--line-strong);
-  border-top: 2px solid var(--color-action);
+  border: 3px solid var(--ink);
   border-radius: var(--radius-md);
   background: var(--surface-1);
   box-shadow: var(--shadow-modal);

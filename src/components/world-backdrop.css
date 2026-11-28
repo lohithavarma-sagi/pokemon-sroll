@@ -15,7 +15,7 @@
 /* ---------------------------------------------------------------- tilted ground plane */
 .backdrop--tilted {
   --horizon: 24%;
-  background: linear-gradient(180deg, #33505a 0%, #6f8d91 calc(var(--horizon) - 8%), #b7c4b8 var(--horizon));
+  background: linear-gradient(180deg, #8fd4ff 0%, #e7f6ff calc(var(--horizon) - 8%), #c6ef8e var(--horizon));
   perspective: 560px;
   perspective-origin: 50% var(--horizon);
 }
@@ -29,6 +29,7 @@
   background-position: center bottom;
   transform-origin: 50% 100%;
   transform: rotateX(76deg);
+  filter: saturate(1.2) brightness(1.18);
 }
 
 /* Atmospheric haze where the ground meets the sky. */
@@ -37,10 +38,10 @@
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(183, 196, 184, 0) calc(var(--horizon) - 6%),
-    rgba(183, 196, 184, 1) calc(var(--horizon) + 1%),
-    rgba(183, 196, 184, 0.5) calc(var(--horizon) + 9%),
-    rgba(183, 196, 184, 0) calc(var(--horizon) + 26%)
+    rgba(198, 239, 142, 0) calc(var(--horizon) - 6%),
+    rgba(232, 248, 255, 0.85) calc(var(--horizon) + 1%),
+    rgba(232, 248, 255, 0.35) calc(var(--horizon) + 9%),
+    rgba(232, 248, 255, 0) calc(var(--horizon) + 26%)
   );
 }
 
@@ -49,9 +50,8 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(18, 25, 30, 0.55) 0%, rgba(18, 25, 30, 0) 18%),
-    linear-gradient(0deg, var(--surface-0) 0%, rgba(18, 25, 30, 0.6) 9%, rgba(18, 25, 30, 0) 30%),
-    radial-gradient(120% 90% at 50% 70%, rgba(18, 25, 30, 0) 55%, rgba(18, 25, 30, 0.45) 100%);
+    linear-gradient(180deg, rgba(143, 212, 255, 0.28) 0%, rgba(143, 212, 255, 0) 18%),
+    linear-gradient(0deg, #d7f3ff 0%, rgba(215, 243, 255, 0) 24%);
 }
 
 /* ---------------------------------------------------------------- flat backdrop */
@@ -69,6 +69,6 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(18, 25, 30, 0.92) 0%, rgba(18, 25, 30, 0.7) 45%, rgba(18, 25, 30, 0.35) 100%),
-    linear-gradient(0deg, var(--surface-0) 0%, rgba(18, 25, 30, 0) 30%);
+    linear-gradient(90deg, rgba(232, 248, 255, 0.92) 0%, rgba(232, 248, 255, 0.55) 48%, rgba(232, 248, 255, 0.2) 100%),
+    linear-gradient(0deg, #e7f7ff 0%, rgba(231, 247, 255, 0) 30%);
 }
