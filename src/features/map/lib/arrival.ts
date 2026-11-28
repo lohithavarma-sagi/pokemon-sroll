@@ -5,9 +5,12 @@ import { distanceMeters } from './distance'
 /** GPS fixes vaguer than this can't confirm an arrival (prevents "arriving" from far away). */
 export const MAX_ARRIVAL_ACCURACY_M = 75
 
+/** Most GPS error that may widen the arrival radius. */
+export const MAX_ACCURACY_ALLOWANCE_M = 12
+
 /**
  * Whether the user counts as having arrived at a destination. GPS accuracy is
- * added to the base radius (capped at 50 m) so poor fixes don't make arrival
+ * added to the base radius (capped at MAX_ACCURACY_ALLOWANCE_M) so poor fixes don't make arrival
  * impossible, without letting a very vague fix count from far away.
  */
 export function isWithinArrivalRadius(
@@ -16,7 +19,7 @@ export function isWithinArrivalRadius(
   accuracyM = 0,
   baseRadiusM = ARRIVAL_RADIUS_M,
 ): boolean {
-  const allowance = baseRadiusM + Math.min(Math.max(accuracyM, 0), 50)
+  const allowance = baseRadiusM + Math.min(Math.max(accuracyM, 0), MAX_ACCURACY_ALLOWANCE_M)
   return distanceMeters(user, destination) <= allowance
 }
 

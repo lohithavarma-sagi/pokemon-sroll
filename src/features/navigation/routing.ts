@@ -4,8 +4,13 @@ import type { LatLng } from "../map/types";
 /**
  * Walking routes from the OSRM foot profile used by openstreetmap.org (the same
  * free service the map module already uses). Routes follow real footways,
- * sidewalks and paths; nothing here draws straight lines between points.
+ * sidewalks and paths. The one exception is a short hop to a Scrollie right next
+ * to the player (≤ DIRECT_ROUTE_MAX_M) when the routing service is down or slow.
  */
+
+/** Scrollies this close can still be navigated to directly when routing is unavailable. */
+export const DIRECT_ROUTE_MAX_M = 80;
+const ROUTE_TIMEOUT_MS = 8000;
 
 export interface RouteStep {
   /** Human-readable instruction, e.g. "Turn left onto King Street". */
@@ -78,7 +83,37 @@ interface OsrmStep {
   maneuver: { type: string; modifier?: string; location: [number, number] };
 }
 
+/** A direct, single-segment route (only used for very short hops). */
+export function directRoute(from: LatLng, to: LatLng): WalkingRoute {
+  const distanceM = haversine(from, to);
+  return {
+    coordinates: [
+      [from.lng, from.lat],
+      [to.lng, to.lat],
+    ],
+    cumulativeM: [0, distanceM],
+    distanceM,
+    durationS: distanceM / 1.3,
+    steps: [
+      { instruction: "Head to the Scrollie", type: "depart", modifier: null, startAlongM: 0, distanceM, location: from },
+      { instruction: "Arrive at the checkpoint", type: "arrive", modifier: null, startAlongM: distanceM, distanceM: 0, location: to },
+    ],
+  };
+}
+
 export async function fetchWalkingRoute(from: LatLng, to: LatLng, signal?: AbortSignal): Promise<WalkingRoute> {
+  if (haversine(from, to) > DIRECT_ROUTE_MAX_M) return fetchOsrmRoute(from, to, signal);
+  // Nearby Scrollie: don't let a slow or unreachable routing service block a 30–50 m walk.
+  const timeout = AbortSignal.timeout(ROUTE_TIMEOUT_MS);
+  try {
+    return await fetchOsrmRoute(from, to, signal ? AbortSignal.any([signal, timeout]) : timeout);
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return directRoute(from, to);
+  }
+}
+
+async function fetchOsrmRoute(from: LatLng, to: LatLng, signal?: AbortSignal): Promise<WalkingRoute> {
   const url = `${OSRM_FOOT_URL}/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson&steps=true`;
   const response = await fetch(url, { signal });
   if (!response.ok) throw new Error(`Routing service unavailable (${response.status}).`);

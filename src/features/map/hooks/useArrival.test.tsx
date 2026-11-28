@@ -15,7 +15,7 @@ const DEST: Destination = {
   distanceM: 200,
 }
 const FAR: LatLng = { lat: 43.6518, lng: -79.38 } // ~200 m away
-const NEAR: LatLng = { lat: 43.6502, lng: -79.38 } // ~22 m away
+const NEAR: LatLng = { lat: 43.6001 + 0.05, lng: -79.38 } // ~11 m away (arrival radius is 15 m + GPS allowance)
 
 describe('checkArrival', () => {
   it('confirms arrival inside the radius', () => {

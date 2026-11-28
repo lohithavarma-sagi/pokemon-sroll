@@ -15,7 +15,8 @@ export const RESEARCH_MOVE_THRESHOLD_M = 50
 export const DESTINATION_CACHE_TTL_MS = 20 * 60 * 1000
 
 /** Base arrival radius; GPS accuracy is added on top (capped). */
-export const ARRIVAL_RADIUS_M = 35
+// Tight enough that Scrollies spawned 30–50 m away still need a short walk (max with GPS allowance: 27 m).
+export const ARRIVAL_RADIUS_M = 15
 
 /**
  * Where destinations come from:

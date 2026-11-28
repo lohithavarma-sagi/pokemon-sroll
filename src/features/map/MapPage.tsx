@@ -19,6 +19,8 @@ import { useWalkingDistances } from '../navigation/useWalkingDistances'
 import { useFilteredLocation } from '../navigation/useFilteredLocation'
 import { createCheckpointProvider } from '../navigation/checkpointProvider'
 import { useCuratedCheckpoints } from '../navigation/checkpointCurator'
+import { useNearbySpawns } from '../navigation/useNearbySpawns'
+import { useVisitStore } from './hooks/useVisitStore'
 import type { LocationFix } from '../navigation/types'
 import './map.css'
 
@@ -78,7 +80,11 @@ function MapExperience({ onArrived, onFix, locationOverride, overlay, panelTop, 
   // Rank by real walking distance rather than straight-line distance.
   const walkable = useWalkingDistances(nearby, geo.coords)
   // Optional Gemini curation (via the select-checkpoints Edge Function); only reorders real places.
-  const destinations = useCuratedCheckpoints(walkable, geo.coords, radius)
+  const curated = useCuratedCheckpoints(walkable, geo.coords, radius)
+  // Always at least three fresh Scrollies within 50 m; collected ones are replaced with new ones.
+  const store = useVisitStore()
+  const close = useNearbySpawns(geo.coords, store.completed, store.selected?.id ?? null, stepFree)
+  const destinations = useMemo(() => [...close, ...curated.filter((d) => !close.some((c) => c.id === d.id))], [close, curated])
   const { visits, statusOf, shown } = useDestinationView(destinations, geo.coords)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [recenterSignal, setRecenterSignal] = useState(0)

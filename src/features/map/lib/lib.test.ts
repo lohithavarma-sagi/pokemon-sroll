@@ -58,7 +58,7 @@ describe('buildWalkingDirectionsUrl', () => {
 describe('isWithinArrivalRadius', () => {
   const dest = { lat: 43.65, lng: -79.38 }
   it('accepts a user within the base radius', () => {
-    expect(isWithinArrivalRadius({ lat: 43.6502, lng: -79.38 }, dest, 0)).toBe(true) // ~22 m
+    expect(isWithinArrivalRadius({ lat: 43.6501, lng: -79.38 }, dest, 0)).toBe(true) // ~11 m vs 15 m
   })
   it('rejects a user well outside', () => {
     expect(isWithinArrivalRadius({ lat: 43.651, lng: -79.38 }, dest, 0)).toBe(false) // ~111 m
@@ -66,6 +66,7 @@ describe('isWithinArrivalRadius', () => {
   it('adds GPS accuracy but caps it', () => {
     expect(isWithinArrivalRadius({ lat: 43.6006, lng: -79.38 }, dest, 5000)).toBe(false)
     expect(isWithinArrivalRadius({ lat: 43.6005, lng: -79.38 }, dest, 0)).toBe(false)
-    expect(isWithinArrivalRadius({ lat: 43.6505, lng: -79.38 }, dest, 30)).toBe(true) // ~56 m vs 65 m
+    expect(isWithinArrivalRadius({ lat: 43.6502, lng: -79.38 }, dest, 30)).toBe(true) // ~22 m vs 15 + 12 m
+    expect(isWithinArrivalRadius({ lat: 43.6503, lng: -79.38 }, dest, 30)).toBe(false) // ~33 m: allowance capped at 12 m
   })
 })
