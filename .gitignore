@@ -13,3 +13,6 @@ Thumbs.db
 .idea
 supabase/.temp
 supabase/.branches
+
+# Local API key notes: never commit
+API keys/

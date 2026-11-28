@@ -24,7 +24,38 @@ export const ARRIVAL_RADIUS_M = 35
  */
 export const DESTINATION_SOURCE: 'spawns' | 'places' = 'spawns'
 
-// ---- Free, keyless services (all OpenStreetMap-based). No billing anywhere. ----
+// ---- Map display: Google Maps (with a key) or free OpenStreetMap ----
+
+/** Google Maps key from .env.local (never committed). Only the map display uses it. */
+export const GOOGLE_MAPS_API_KEY: string = import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? ''
+/** A vector Map ID enables 3D tilt and heading. DEMO_MAP_ID works for local testing. */
+export const GOOGLE_MAP_ID: string = import.meta.env.VITE_GOOGLE_MAP_ID || 'DEMO_MAP_ID'
+
+export type MapProviderName = 'google' | 'osm'
+const MAP_PREF_KEY = 'scrollies:map'
+
+/**
+ * Which map to draw. Google when a key is configured, otherwise free OpenStreetMap.
+ * `?map=osm` or `?map=google` in the URL switches (and is remembered in this browser);
+ * `VITE_MAP_PROVIDER=osm` in .env.local makes OpenStreetMap the default even with a key.
+ */
+export function resolveMapProvider(search = typeof location !== 'undefined' ? location.search : ''): MapProviderName {
+  let pref: string | null = null
+  try {
+    const q = new URLSearchParams(search).get('map')
+    if (q === 'osm' || q === 'google') localStorage.setItem(MAP_PREF_KEY, q)
+    pref = q ?? localStorage.getItem(MAP_PREF_KEY)
+  } catch {
+    /* storage unavailable */
+  }
+  if (!GOOGLE_MAPS_API_KEY || pref === 'osm') return 'osm'
+  if (pref === 'google') return 'google'
+  return import.meta.env.VITE_MAP_PROVIDER === 'osm' ? 'osm' : 'google'
+}
+
+export const MAP_PROVIDER: MapProviderName = resolveMapProvider()
+
+// ---- Free, keyless services (all OpenStreetMap-based). ----
 
 /** Vector map style with 3D buildings. OpenFreeMap: free, no key, no usage limits. */
 export const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty'

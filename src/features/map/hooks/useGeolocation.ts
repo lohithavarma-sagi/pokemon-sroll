@@ -7,6 +7,8 @@ export interface GeoState {
   status: GeoStatus
   coords: LatLng | null
   accuracy: number | null
+  /** Direction of travel from the device, degrees from north (null when standing still or unsupported). */
+  heading: number | null
   error: string | null
 }
 
@@ -15,7 +17,7 @@ export interface GeoState {
  * Bump `attempt` to retry after an error.
  */
 export function useGeolocation(enabled: boolean, attempt = 0): GeoState {
-  const [state, setState] = useState<GeoState>({ status: 'idle', coords: null, accuracy: null, error: null })
+  const [state, setState] = useState<GeoState>({ status: 'idle', coords: null, accuracy: null, heading: null, error: null })
 
   useEffect(() => {
     if (!enabled) return
@@ -30,6 +32,7 @@ export function useGeolocation(enabled: boolean, attempt = 0): GeoState {
           status: 'granted',
           coords: { lat: pos.coords.latitude, lng: pos.coords.longitude },
           accuracy: pos.coords.accuracy,
+          heading: Number.isFinite(pos.coords.heading) ? pos.coords.heading : null,
           error: null,
         }),
       (err) =>
@@ -38,7 +41,8 @@ export function useGeolocation(enabled: boolean, attempt = 0): GeoState {
           status: err.code === err.PERMISSION_DENIED ? 'denied' : s.coords ? 'granted' : 'unavailable',
           error: err.message,
         })),
-      { enableHighAccuracy: true, timeout: 20_000, maximumAge: 15_000 },
+      // Fresh fixes (≤ 2 s old) so the marker keeps up while walking.
+      { enableHighAccuracy: true, timeout: 20_000, maximumAge: 2_000 },
     )
     return () => navigator.geolocation.clearWatch(id)
   }, [enabled, attempt])
