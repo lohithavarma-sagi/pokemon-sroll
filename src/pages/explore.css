@@ -1,0 +1,190 @@
+/* ==========================================================================
+   Explore World — hosts the map module inside the app shell.
+   The map's own stylesheet (features/map/map.css) is used unchanged; it is
+   themed here through the CSS variables it was written against.
+   ========================================================================== */
+
+.explore {
+  position: relative;
+  height: calc(100vh - var(--nav-height));
+  height: calc(100dvh - var(--nav-height));
+  margin-bottom: calc(-1 * var(--space-10));
+}
+
+.explore-map {
+  height: 100%;
+
+  /* Map module design tokens → app palette */
+  --bg: var(--surface-0);
+  --surface: var(--surface-1);
+  --text: var(--text-primary);
+  --muted: var(--text-secondary);
+  --border: var(--line-strong);
+  --accent: var(--color-action);
+  --accent-contrast: #0f2621;
+  --accent-soft: rgba(68, 183, 139, 0.14);
+  --done: var(--text-tertiary);
+  --shadow: var(--shadow-hud);
+  --radius: var(--radius-md);
+
+  color: var(--text);
+}
+
+/* Helpers the map module expects from its original global stylesheet. */
+:where(.explore-map) :is(h1, h2, h3) {
+  margin: 0 0 0.4em;
+}
+
+.explore-map .muted {
+  color: var(--muted);
+}
+
+.explore-map .small {
+  font-size: 0.85rem;
+}
+
+.explore-map code {
+  background: var(--accent-soft);
+  padding: 0 4px;
+  border-radius: 4px;
+}
+
+.explore-map .btn-primary {
+  --btn-bg: var(--color-action);
+  --btn-bg-hover: #4fc497;
+  --btn-fg: #0f2621;
+  --btn-border: transparent;
+}
+
+.explore-map .btn-small {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.explore-map .icon-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--text);
+}
+
+/* Hard-coded light colours in the module, adjusted for the dark shell. */
+.explore-map .badge-open {
+  background: rgba(57, 127, 179, 0.18);
+  color: #8fc0e3;
+}
+
+.explore-map .badge-done {
+  background: rgba(68, 183, 139, 0.16);
+  color: #7fd3ae;
+}
+
+.explore-map .visit-notice.arrived {
+  background: rgba(68, 183, 139, 0.14);
+  border-color: var(--color-action);
+}
+
+.explore-map .visit-meter {
+  background: rgba(244, 246, 242, 0.12);
+}
+
+.explore-map .pin-selected {
+  box-shadow: 0 0 0 4px rgba(68, 183, 139, 0.4), 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.explore-map .skeleton {
+  background: linear-gradient(90deg, #222e36 25%, #2a3842 50%, #222e36 75%);
+  background-size: 200% 100%;
+}
+
+.explore-map .panel h2,
+.explore-map .panel h3 {
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* ---------------------------------------------------------------- reward card */
+.explore-reward {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-6);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: min(420px, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-3) var(--space-10) var(--space-3) var(--space-3);
+  transform: translateX(-50%);
+  border-bottom: 2px solid var(--rarity-color, var(--color-action));
+  background: rgba(27, 37, 44, 0.96);
+  animation: rise-in var(--duration-slow) var(--ease-out);
+}
+
+.explore-reward__art {
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+}
+
+.explore-reward__body {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.explore-reward__body strong {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: 1.1;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.explore-reward__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.explore-reward__error {
+  color: var(--color-error);
+  font-size: var(--text-sm);
+}
+
+.explore-reward .btn--secondary {
+  margin-top: var(--space-1);
+}
+
+.explore-reward__close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+/* Centre over the map, not the map + 380px side panel. */
+@media (min-width: 900px) {
+  .explore-reward {
+    left: calc(50% - 190px);
+  }
+}
+
+@media (max-width: 899px) {
+  .explore {
+    height: calc(100vh - 52px - var(--mobile-nav-height));
+    height: calc(100dvh - 52px - var(--mobile-nav-height));
+    margin-bottom: calc(-1 * var(--space-4));
+  }
+
+  .explore-reward {
+    bottom: calc(var(--mobile-nav-height) + var(--space-3) + env(safe-area-inset-bottom));
+  }
+}
