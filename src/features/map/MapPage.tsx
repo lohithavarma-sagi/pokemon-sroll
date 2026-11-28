@@ -29,8 +29,9 @@ export function MapPage({ onArrived }: MapPageProps = {}) {
 function MapExperience({ onArrived }: MapPageProps) {
   const permission = useGeoPermission()
   const [locationAttempt, setLocationAttempt] = useState(0)
-  // Already granted → start immediately without showing the explainer.
-  const geo = useGeolocation(locationAttempt > 0 || permission === 'granted', locationAttempt)
+  const [follow, setFollow] = useState(true)
+  // Ask for the device location as soon as the map opens. A denial stays quiet until they retry.
+  const geo = useGeolocation(permission !== 'denied' || locationAttempt > 0, locationAttempt)
 
   const [radius, setRadius] = useRadius()
   const [stepFree, setStepFree] = useStepFree()
@@ -69,10 +70,20 @@ function MapExperience({ onArrived }: MapPageProps) {
           focusedId={focusedId}
           onMarkerClick={setFocusedId}
           recenterSignal={recenterSignal}
+          follow={follow}
+          onUserPan={() => setFollow(false)}
         />
         <div className="map-toolbar">
           <RadiusSelector value={radius} onChange={setRadius} />
-          <button className="icon-btn floating" onClick={() => setRecenterSignal((n) => n + 1)} aria-label="Recenter on me">
+          <button
+            className="icon-btn floating"
+            onClick={() => {
+              setFollow(true)
+              setRecenterSignal((n) => n + 1)
+            }}
+            aria-label="Recenter on me"
+            aria-pressed={follow}
+          >
             ◎
           </button>
         </div>

@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import { ChevronRight, Map } from "lucide-react";
-import WorldBackdrop from "../../components/WorldBackdrop";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import type { GameState } from "../../types";
 import AvatarPreview from "../avatar/AvatarPreview";
+import LiveNeighborhood from "./LiveNeighborhood";
 import CollectionSummary from "./CollectionSummary";
 import ExplorationGoals from "./ExplorationGoals";
 import ReelPassWallet from "./ReelPassWallet";
@@ -15,7 +15,7 @@ interface WorldStageProps {
 
 /**
  * The game lobby: the trainer standing in the world with HUD overlays.
- * The terrain is an illustration — the live map lives in Explore World.
+ * The trainer stands on the live map at the player's real location.
  */
 export default function WorldStage({ game }: WorldStageProps) {
   const isCompact = useMediaQuery("(max-width: 699px)");
@@ -27,7 +27,7 @@ export default function WorldStage({ game }: WorldStageProps) {
       </h1>
 
       <div className="world__scene">
-        <WorldBackdrop variant="tilted" />
+        <LiveNeighborhood />
 
         <div className="world__trainer">
           <div className="world__range" aria-hidden="true" />

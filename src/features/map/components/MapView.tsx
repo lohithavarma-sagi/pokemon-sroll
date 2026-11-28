@@ -1,6 +1,8 @@
-import { Layer, Map, Marker, Source, useMap } from '@vis.gl/react-maplibre'
-import { useEffect, useMemo } from 'react'
+import { Layer, Map, Source, useMap } from '@vis.gl/react-maplibre'
+import maplibregl from 'maplibre-gl'
+import { useEffect, useMemo, useRef } from 'react'
 import { MAP_STYLE_URL } from '../../../shared/config'
+import { useGlide } from '../hooks/useLiveLocation'
 import { circlePolygon } from '../lib/geojson'
 import type { Destination, LatLng, Radius, VisitStatus } from '../types'
 import { DestinationMarkers } from './DestinationMarkers'
@@ -15,6 +17,9 @@ interface Props {
   focusedId: string | null
   onMarkerClick: (id: string) => void
   recenterSignal: number
+  /** While true, the camera stays on the live GPS fix. Dragging the map turns this off. */
+  follow?: boolean
+  onUserPan?: () => void
 }
 
 const ZOOM_FOR_RADIUS: Record<Radius, number> = { 100: 17.4, 250: 16.3, 500: 15.3 }
@@ -26,6 +31,41 @@ function ViewController({ user, radius, recenterSignal }: Pick<Props, 'user' | '
     map?.easeTo({ center: [user.lng, user.lat], zoom: ZOOM_FOR_RADIUS[radius], duration: 600 })
     // Intentionally not depending on `user`: following every GPS update would fight the user's panning.
   }, [map, radius, recenterSignal]) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
+}
+
+/** Glides the "you" marker onto each GPS fix, and the camera with it while following. */
+function LiveUser({ user, follow }: { user: LatLng; follow: boolean }) {
+  const { current: map } = useMap()
+  const markerRef = useRef<maplibregl.Marker | null>(null)
+  const followRef = useRef(follow)
+  followRef.current = follow
+
+  useEffect(() => {
+    if (!map) return
+    const element = document.createElement('div')
+    element.className = 'user-dot'
+    element.setAttribute('aria-label', 'Your location')
+    const pulse = document.createElement('span')
+    pulse.className = 'user-dot-pulse'
+    element.append(pulse)
+    const marker = new maplibregl.Marker({ element, anchor: 'center' })
+      .setLngLat([user.lng, user.lat])
+      .addTo(map.getMap())
+    markerRef.current = marker
+    return () => {
+      marker.remove()
+      markerRef.current = null
+    }
+    // The marker is created once; later fixes move it through the glide.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map])
+
+  useGlide(user, (point) => {
+    markerRef.current?.setLngLat([point.lng, point.lat])
+    if (followRef.current) map?.jumpTo({ center: [point.lng, point.lat] })
+  })
+
   return null
 }
 
@@ -48,6 +88,8 @@ export function MapView({
   focusedId,
   onMarkerClick,
   recenterSignal,
+  follow = true,
+  onUserPan,
 }: Props) {
   const focused = destinations.find((d) => d.id === focusedId)?.location ?? null
   const radiusShape = useMemo(() => circlePolygon(user, radius), [user, radius])
@@ -61,6 +103,7 @@ export function MapView({
       initialViewState={{ longitude: user.lng, latitude: user.lat, zoom: ZOOM_FOR_RADIUS[radius] }}
       mapStyle={MAP_STYLE_URL}
       style={{ width: '100%', height: '100%' }}
+      onDragStart={onUserPan}
     >
       <ViewController user={user} radius={radius} recenterSignal={recenterSignal} />
       <FocusController target={focused} />
@@ -75,11 +118,7 @@ export function MapView({
         </Source>
       )}
 
-      <Marker longitude={user.lng} latitude={user.lat} anchor="center" style={{ zIndex: 5 }}>
-        <div className="user-dot" aria-label="Your location">
-          <span className="user-dot-pulse" />
-        </div>
-      </Marker>
+      <LiveUser user={user} follow={follow} />
 
       <DestinationMarkers
         destinations={destinations}
