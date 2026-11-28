@@ -1,8 +1,8 @@
 "use client";
 
-import { Component, useMemo, type ReactNode } from "react";
+import { Component, Suspense, useLayoutEffect, useMemo, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
-import { ContactShadows, OrbitControls, RoundedBox } from "@react-three/drei";
+import { ContactShadows, OrbitControls, RoundedBox, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import type { Avatar } from "@/lib/avatar";
 
@@ -18,14 +18,16 @@ export function TrainerStage({ avatar }: StageProps) {
     <div className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing">
       <WebglBoundary>
         <Canvas
-          camera={{ position: [0.55, 1.18, 5.15], fov: 34 }}
+          camera={{ position: [0.7, 1.02, 4.45], fov: 34 }}
           dpr={[1, 2]}
           gl={{ antialias: true, alpha: true }}
         >
-          <hemisphereLight args={["#fff8f1", "#b7dc8e", 0.9]} />
-          <directionalLight position={[3.2, 5.2, 3.4]} intensity={1.65} />
-          <directionalLight position={[-2.6, 2.2, -1.4]} intensity={0.38} color="#d9ecff" />
-          <Trainer avatar={avatar} />
+          <hemisphereLight args={["#fff4ea", "#c5d9a4", 0.55]} />
+          <directionalLight position={[2.4, 4.2, 3.2]} intensity={1.15} />
+          <directionalLight position={[-2.2, 1.6, -1.2]} intensity={0.22} color="#f3e2d4" />
+          <Suspense fallback={null}>
+            <Trainer avatar={avatar} />
+          </Suspense>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]}>
             <circleGeometry args={[0.95, 40]} />
             <meshStandardMaterial color="#b6e39a" roughness={1} />
@@ -38,7 +40,7 @@ export function TrainerStage({ avatar }: StageProps) {
             dampingFactor={0.08}
             minPolarAngle={0.9}
             maxPolarAngle={1.55}
-            target={[0, 1.15, 0]}
+            target={[0, 1, 0]}
           />
         </Canvas>
       </WebglBoundary>
@@ -47,7 +49,6 @@ export function TrainerStage({ avatar }: StageProps) {
 }
 
 function Trainer({ avatar }: StageProps) {
-  const skin = avatar.colors.body ?? SKIN;
   const hairId = avatar.hair;
   const topId = avatar.top;
   const bottomId = avatar.bottom;
@@ -62,29 +63,74 @@ function Trainer({ avatar }: StageProps) {
 
   return (
     <group>
-      <mesh position={[0, 1.22, 0]}>
-        <cylinderGeometry args={[0.07, 0.08, 0.1, 10]} />
-        <Clay color={skin} />
-      </mesh>
-      <Head skin={skin} hair={hairId} hairTint={avatar.colors.hair ?? null} extra={extraId} extraTint={avatar.colors.accessory ?? null} />
-      {!dress && !tee && !hoodie && <Tank color={tankColor} />}
-      {tee && <Tee color={tankColor} />}
-      {hoodie && <Hoodie color={tankColor} />}
-      {dress && <PlaidDress tint={avatar.colors.top ?? null} />}
-      {!joggers && !skirt && <Shorts color={shortsColor} peek={dress} />}
-      {joggers && <Joggers color={shortsColor} />}
-      {skirt && <Skirt color={avatar.colors.bottom ?? "#d5d3cf"} />}
-      {!joggers && <Legs skin={skin} short={dress} />}
-      <Feet skin={skin} />
-      <Arm side="left" skin={skin} sleeve={hoodie ? tankColor : null} />
-      <Arm side="right" skin={skin} sleeve={hoodie ? tankColor : null}>
-        {extraId === "dango" && <DangoStick color={avatar.colors.accessory ?? null} />}
-        {extraId === "naruto" && <SwirlCandy color={avatar.colors.accessory ?? null} />}
-      </Arm>
-      {extraId === "backpack" && <Backpack color={avatar.colors.accessory ?? null} />}
+      <group position={[0, 1, 0]}>
+        <BaseMesh tint={avatar.colors.body ?? null} />
+        <group position={[0, 0.64, 0]} scale={0.62}>
+          <Hair id={hairId} tint={avatar.colors.hair ?? null} />
+          {extraId === "glasses" && (
+            <group position={[0, -0.08, 0.62]}>
+              <Glasses color={avatar.colors.accessory ?? null} />
+            </group>
+          )}
+          {extraId === "bow" && <Bow color={avatar.colors.accessory ?? null} />}
+        </group>
+        <group position={[0.56, -0.3, 0.12]} scale={0.65}>
+          {extraId === "dango" && <DangoStick color={avatar.colors.accessory ?? null} />}
+          {extraId === "naruto" && <SwirlCandy color={avatar.colors.accessory ?? null} />}
+        </group>
+        {extraId === "backpack" && (
+          <group position={[0, 0.02, -0.28]} scale={0.7}>
+            <Backpack color={avatar.colors.accessory ?? null} />
+          </group>
+        )}
+      </group>
+      <group position={[0, 0.2, 0]}>
+        {tee && <Tee color={tankColor} />}
+        {hoodie && <Hoodie color={tankColor} />}
+        {dress && <PlaidDress tint={avatar.colors.top ?? null} />}
+        {joggers && <Joggers color={shortsColor} />}
+        {skirt && <Skirt color={avatar.colors.bottom ?? "#d5d3cf"} />}
+      </group>
     </group>
   );
 }
+
+function BaseMesh({ tint }: { tint: string | null }) {
+  const { scene } = useGLTF("/models/trainer-base.glb");
+  const model = useMemo(() => {
+    const clone = scene.clone(true);
+    clone.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.geometry = mesh.geometry.clone();
+      mesh.geometry.computeVertexNormals();
+    });
+    return clone;
+  }, [scene]);
+
+  useLayoutEffect(() => {
+    const created: THREE.Material[] = [];
+    model.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const material = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.82,
+        metalness: 0,
+        color: tint ?? "#ffffff",
+      });
+      mesh.material = material;
+      created.push(material);
+    });
+    return () => {
+      created.forEach((material) => material.dispose());
+    };
+  }, [model, tint]);
+
+  return <primitive object={model} />;
+}
+
+useGLTF.preload("/models/trainer-base.glb");
 
 function Clay({ color }: { color: string }) {
   return <meshStandardMaterial color={color} roughness={0.72} metalness={0.02} />;
