@@ -44,7 +44,7 @@ export function useNearbyDestinations({ provider, coords, radiusM, cache = share
       if (!provider) return
       const id = ++requestId.current
       lastRun.current = { center, radiusM, provider }
-      const key = cacheKey(center, radiusM)
+      const key = `${provider.cacheKey?.() ?? 'default'}|${cacheKey(center, radiusM)}`
       const cached = force ? undefined : cache.get(key)
       if (cached) {
         setResult({ raw: cached, center, radiusM })

@@ -10,7 +10,7 @@ import { RadiusSelector } from '../map/components/RadiusSelector'
 import { useDestinationView } from '../map/hooks/useDestinationView'
 import { useGeolocation, useGeoPermission } from '../map/hooks/useGeolocation'
 import { useNearbyDestinations } from '../map/hooks/useNearbyDestinations'
-import { usePlacesProvider } from '../map/hooks/usePlacesProvider'
+import { usePlacesProvider, useStepFree } from '../map/hooks/usePlacesProvider'
 import { useRadius } from '../map/hooks/useRadius'
 import { isWithinArrivalRadius } from '../map/lib/arrival'
 import { distanceMeters, formatDistance } from '../map/lib/distance'
@@ -102,7 +102,8 @@ function Simulation() {
   }, [geo.coords])
 
   const [radius, setRadius] = useRadius()
-  const provider = usePlacesProvider()
+  const [stepFree, setStepFree] = useStepFree()
+  const provider = usePlacesProvider(stepFree)
   const { status, error, destinations, refresh } = useNearbyDestinations({ provider, coords: pos, radiusM: radius })
   const { visits, statusOf, shown } = useDestinationView(destinations, pos)
   const visitsRef = useLatest(visits)
@@ -677,6 +678,8 @@ function Simulation() {
           statusOf={statusOf}
           focusedId={focusedId}
           onFocus={setFocusedId}
+          stepFree={stepFree}
+          onStepFreeChange={setStepFree}
         />
       ) : (
         <aside className="panel">

@@ -10,10 +10,12 @@
  *   Spawns therefore stay put while you walk (re-searching finds the same
  *   ones), are the same for everyone, and move every day.
  * - Snapped to public walkways: every random point is moved to the nearest
- *   public footpath, pedestrian street or residential/local street from
- *   OpenStreetMap. Motorways, private ways and driveways are never used, so
- *   spawns stay off private property, out of water and out of buildings.
- *   Points with no walkway nearby are dropped.
+ *   public walkway from OpenStreetMap. Motorways, private ways and driveways
+ *   are never used, so spawns stay off private property, out of water and out
+ *   of buildings. Points with no walkway nearby are dropped.
+ * - Not isolated (see isWalkwayAllowed): streets are fine; footpaths need to be
+ *   lit, named or a sidewalk. After dark only lit spots count. A step-free
+ *   option also skips steps, rough surfaces and steep slopes.
  * - Never on top of you: spawns closer than MIN_DISTANCE_M to the search
  *   centre are skipped, so arrival always needs an actual walk.
  */
@@ -37,6 +39,52 @@ export interface Walkway {
   id: string
   name?: string
   points: LatLng[]
+  /** OSM tags, used by the safety and accessibility rules. */
+  tags?: Record<string, string>
+}
+
+/** Rules for where spawns may appear. */
+export interface SpawnRules {
+  /** After dark, only lit or street-level spots. */
+  night: boolean
+  /** Skip steps and rough surfaces (for wheelchairs, prams, mobility aids). */
+  stepFree: boolean
+}
+
+/** Streets with houses, shops or traffic: rarely isolated. */
+const STREET = new Set(['residential', 'living_street', 'pedestrian', 'unclassified', 'tertiary', 'secondary'])
+/** Paths are only used when something says people are around (lit, named, or a sidewalk/crossing). */
+const PATHLIKE = new Set(['footway', 'path', 'cycleway', 'steps', 'service'])
+const ROUGH = /^(dirt|earth|ground|grass|gravel|fine_gravel|pebblestone|sand|mud|unpaved|compacted|woodchips|rock)$/
+
+/**
+ * Pure: may a spawn be placed on this walkway?
+ * - Avoid isolated spots: streets are fine; footpaths, cycleways and service alleys need to be lit,
+ *   named, or a sidewalk/crossing. Unlit, unnamed paths (e.g. through woods) are never used.
+ * - At night: only lit ways, or streets that aren't explicitly unlit.
+ * - Step-free: no steps, no rough surfaces, nothing marked wheelchair=no.
+ */
+export function isWalkwayAllowed(way: Walkway, rules: SpawnRules): boolean {
+  const t = way.tags ?? {}
+  const hw = t.highway
+  const lit = t.lit === 'yes' || t.lit === 'automatic' || t.lit === '24/7'
+  if (rules.stepFree) {
+    if (hw === 'steps' || t.wheelchair === 'no' || (t.surface && ROUGH.test(t.surface))) return false
+    if (Math.abs(parseFloat(t.incline ?? '')) > 8) return false // steeper than 8%
+  }
+  if (hw && STREET.has(hw)) return rules.night ? t.lit !== 'no' : true
+  if (!hw || PATHLIKE.has(hw)) {
+    const sidewalk = t.footway === 'sidewalk' || t.footway === 'crossing'
+    if (rules.night) return lit
+    return lit || sidewalk || Boolean(way.name)
+  }
+  return false
+}
+
+/** Local time is "night" between 8 pm and 6 am. */
+export function isNight(d = new Date()): boolean {
+  const h = d.getHours()
+  return h >= 20 || h < 6
 }
 
 /** Public, walkable ways around a point. */
@@ -128,16 +176,23 @@ export function snapToWalkways(p: LatLng, ways: Walkway[], maxM: number): { poin
 /** Spawns as a PlacesProvider, so the map, filter, cache and UI work unchanged. */
 export function createSpawnProvider(
   source: WalkwaySource,
-  opts: { dateKey?: () => string; maxResults?: number } = {},
+  opts: { dateKey?: () => string; maxResults?: number; rules?: () => SpawnRules } = {},
 ): PlacesProvider {
   const dateKey = opts.dateKey ?? (() => todayKey())
   const maxResults = opts.maxResults ?? MAX_RESULTS
+  const rules = opts.rules ?? (() => ({ night: isNight(), stepFree: false }))
 
   return {
+    // Results depend on the day and the rules, so cached results must too.
+    cacheKey: () => {
+      const r = rules()
+      return `spawns:${dateKey()}:${r.night ? 'night' : 'day'}:${r.stepFree ? 'stepfree' : 'any'}`
+    },
     async searchNearby(center, radiusM) {
       const candidates = spawnCandidates(center, radiusM, dateKey()).sort((a, b) => a.order - b.order)
       if (candidates.length === 0) return []
-      const ways = await source.getWalkways(center, radiusM + SNAP_RADIUS_M)
+      const r = rules()
+      const ways = (await source.getWalkways(center, radiusM + SNAP_RADIUS_M)).filter((w) => isWalkwayAllowed(w, r))
 
       const places: RawPlace[] = []
       // Large radii have many cells: take a seeded, spread-out subset rather than only the nearest.
@@ -147,14 +202,18 @@ export function createSpawnProvider(
         const d = distanceMeters(center, snap.point)
         if (d > radiusM || d < MIN_DISTANCE_M) continue
         if (places.some((p) => distanceMeters(p.location, snap.point) < DEDUPE_M)) continue
-        const where = snap.way.name ?? 'a footpath'
+        const t = snap.way.tags ?? {}
+        const where = snap.way.name ?? (t.footway === 'sidewalk' ? 'a sidewalk' : t.footway === 'crossing' ? 'a crossing' : 'a lit path')
+        const lit = t.lit === 'yes' || t.lit === 'automatic' || t.lit === '24/7'
         places.push({
           id: c.id,
           name: `Scrollie spawn · ${where}`,
           location: snap.point, // a point on a real, public OSM walkway
           primaryType: SPAWN_TYPE,
           types: [SPAWN_TYPE],
-          editorialSummary: null,
+          editorialSummary: `A wild Scrollie is hiding ${lit ? 'on a lit, public' : 'on a public'} ${STREET.has(t.highway ?? '') ? 'street' : 'walkway'}${
+            r.stepFree ? ', reachable without steps' : ''
+          }. Spawns move to new spots every day.`,
           businessStatus: null,
           address: snap.way.name ?? null,
         })
@@ -182,6 +241,7 @@ out geom tags;`
         .map((e) => ({
           id: `way/${e.id}`,
           name: e.tags?.name,
+          tags: e.tags,
           points: e.geometry!.map((g) => ({ lat: g.lat, lng: g.lon })),
         }))
     },

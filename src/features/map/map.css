@@ -408,3 +408,72 @@
     background-position: -200% 0;
   }
 }
+
+.step-free {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.step-free input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.center {
+  text-align: center;
+}
+
+.link-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Visit progress / arrival notice at the top of the panel */
+.visit-notice {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  border: 2px solid var(--accent);
+}
+
+.visit-notice.arrived {
+  background: #ebfbee;
+  border-color: #2f9e44;
+}
+
+.visit-notice h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.visit-notice p {
+  margin: 0;
+}
+
+.visit-meter {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(112, 72, 232, 0.15);
+  overflow: hidden;
+}
+
+.visit-meter > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.4s ease;
+}

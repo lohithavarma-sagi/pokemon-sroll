@@ -4,11 +4,13 @@ import { DestinationPanel } from './components/DestinationPanel'
 import { LocationPermissionGate } from './components/LocationPermissionGate'
 import { MapView } from './components/MapView'
 import { RadiusSelector } from './components/RadiusSelector'
+import { VisitNotice } from './components/VisitNotice'
+import { useArrival } from './hooks/useArrival'
 import { useGeolocation, useGeoPermission } from './hooks/useGeolocation'
 import { useNearbyDestinations } from './hooks/useNearbyDestinations'
 import { useRadius } from './hooks/useRadius'
 import { useDestinationView } from './hooks/useDestinationView'
-import { usePlacesProvider } from './hooks/usePlacesProvider'
+import { usePlacesProvider, useStepFree } from './hooks/usePlacesProvider'
 import './map.css'
 
 export function MapPage() {
@@ -26,7 +28,8 @@ function MapExperience() {
   const geo = useGeolocation(locationAttempt > 0 || permission === 'granted', locationAttempt)
 
   const [radius, setRadius] = useRadius()
-  const provider = usePlacesProvider()
+  const [stepFree, setStepFree] = useStepFree()
+  const provider = usePlacesProvider(stepFree)
   const { status, error, destinations, refresh } = useNearbyDestinations({
     provider,
     coords: geo.coords,
@@ -35,6 +38,7 @@ function MapExperience() {
   const { visits, statusOf, shown } = useDestinationView(destinations, geo.coords)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [recenterSignal, setRecenterSignal] = useState(0)
+  const { progress, arrived, dismissArrived } = useArrival(geo.coords, geo.accuracy, visits)
 
   if (!geo.coords) {
     return (
@@ -83,6 +87,9 @@ function MapExperience() {
         statusOf={statusOf}
         focusedId={focusedId}
         onFocus={setFocusedId}
+        stepFree={stepFree}
+        onStepFreeChange={setStepFree}
+        notice={<VisitNotice progress={progress} arrived={arrived} onDismiss={dismissArrived} />}
       />
     </div>
   )

@@ -19,7 +19,13 @@ Scrollies spawn at random spots anywhere in the radius, not at well-known landma
 
 - The world is split into ~100 m cells. About 70% of cells hold one spawn at a pseudo-random point seeded by the cell and the date. Spawns stay put while you walk, are the same for everyone, and move every day.
 - Each point is snapped to the nearest public walkway from OpenStreetMap: footpaths, pedestrian streets, residential and local streets. Motorways, private ways (`access=private`), `foot=no` and driveways are never used. Points with no walkway within 40 m are dropped.
+- Spots must not be isolated: streets are fine; footpaths, cycleways and alleys need to be lit, named or a sidewalk. After dark (8 pm to 6 am) only lit spots count. Rules live in `isWalkwayAllowed`.
+- **Step-free spots only** (a toggle in the panel, remembered per browser) also skips steps, rough surfaces, slopes over 8% and `wheelchair=no`.
 - Nothing spawns within 40 m of the user, so arrival always needs a walk. At most 16 spawns show, chosen spread across the whole radius.
+
+## Arrival
+
+`useArrival` watches the real GPS position during a visit. The panel shows a "Walking to…" meter. Arrival needs the user within 35 m plus GPS accuracy (capped at 50 m), and a fix of 75 m accuracy or better. On arrival it calls `markCompleted`, which fires `scrollies:visit-completed`.
 
 ## How discovery works
 
@@ -46,7 +52,7 @@ Window events:
 - `scrollies:visit-started`: `detail` is the `Destination`.
 - `scrollies:visit-completed`: `detail` is the `CompletedVisit`.
 
-To verify arrival, use `isWithinArrivalRadius(userCoords, dest.location, accuracyM)` from [`lib/arrival.ts`](lib/arrival.ts). The radius is 35 m plus GPS accuracy, with the accuracy part capped at 50 m.
+Arrival is already detected on `/map` (see Arrival above). If another feature needs the same check, use `checkArrival(userCoords, accuracyM, dest.location)` from [`lib/arrival.ts`](lib/arrival.ts).
 
 ## Testing
 

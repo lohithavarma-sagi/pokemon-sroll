@@ -21,6 +21,8 @@ Everything runs on free, keyless OpenStreetMap services: no API keys, no billing
 
 All are public, fair-use services, so the app caches results and keeps requests low. Map data © OpenStreetMap contributors.
 
+For the map feature's decisions, safety rules and status, see [docs/map-discovery.md](docs/map-discovery.md).
+
 ## Structure
 
 ```

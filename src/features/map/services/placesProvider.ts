@@ -4,6 +4,8 @@ import { overpass, type OverpassElement } from './overpass'
 /** Swappable source of nearby places. */
 export interface PlacesProvider {
   searchNearby(center: LatLng, radiusM: number): Promise<RawPlace[]>
+  /** Extra cache-key part for providers whose results depend on settings or time (e.g. step-free, night). */
+  cacheKey?: () => string
 }
 
 const RESTRICTED_ACCESS = /^(private|no|customers|permit|delivery)$/
@@ -37,6 +39,7 @@ export function osmToRawPlace(el: OverpassElement): RawPlace | null {
 
   const types = [primaryType]
   if (tags.access && RESTRICTED_ACCESS.test(tags.access)) types.push('private')
+  if (tags.wheelchair === 'no') types.push('wheelchair_no')
   const closed = tags.disused === 'yes' || tags.abandoned === 'yes' || 'disused:amenity' in tags
   const address = [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' ')
 
@@ -53,8 +56,10 @@ export function osmToRawPlace(el: OverpassElement): RawPlace | null {
 }
 
 /** Public destinations from OpenStreetMap via Overpass. Free, no key. */
-export function createOsmPlacesProvider(): PlacesProvider {
+export function createOsmPlacesProvider(opts: { stepFree?: boolean } = {}): PlacesProvider {
+  const stepFree = opts.stepFree ?? false
   return {
+    cacheKey: () => `places:${stepFree ? 'stepfree' : 'any'}`,
     async searchNearby(center, radiusM) {
       const a = `around:${Math.round(radiusM)},${center.lat},${center.lng}`
       const query = `[out:json][timeout:25];
@@ -67,7 +72,9 @@ export function createOsmPlacesProvider(): PlacesProvider {
 );
 out center tags;`
       const elements = await overpass(query)
-      return elements.map(osmToRawPlace).filter((p): p is RawPlace => p !== null)
+      return elements
+        .map(osmToRawPlace)
+        .filter((p): p is RawPlace => p !== null && !(stepFree && p.types.includes('wheelchair_no')))
     },
   }
 }
