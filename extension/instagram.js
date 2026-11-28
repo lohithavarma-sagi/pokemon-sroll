@@ -1,189 +1,217 @@
-const REELS = /instagram\.com\/reels?(?:\/|$|\?)/;
+// Pokémon Scroll — Instagram Reel gate.
+// One Reel ticket = one Reel. Every new Reel opened on Instagram (/reel/<id> or /reels/<id>)
+// spends one ticket from the player's account. With no tickets left, ALL of Instagram is
+// locked behind a full-screen screen that can't be dismissed; its only action is to go back
+// to the game and walk to a Scrollie. Earning a ticket unlocks it automatically.
+// (Built on the Reel gate from the combined branch: background.js / reelGate.js.)
 
-let passes = 0;
-let busy = false;
-let banner;
+const REEL_PATH = /^\/reels?\/([A-Za-z0-9_-]+)/;
+const DEFAULT_GAME_URL = "http://localhost:5173";
 
-function onReels() {
-  return REELS.test(location.href);
+let tickets = 0;
+let ready = false; // true once the real balance has been read
+let allowedReel = null; // the Reel just paid for — viewable until the player moves on
+let charging = false;
+let lastUrl = "";
+let lockNode = null;
+let bannerNode = null;
+let gameUrl = DEFAULT_GAME_URL;
+
+function reelIdOf(pathname) {
+  const match = REEL_PATH.exec(pathname);
+  return match ? match[1] : null;
 }
 
-const DEFAULT_GAME_URL = "http://localhost:5173/explore";
-let popup;
-let popupDismissedAt = 0;
-
-/** Full pop-up when the passes are used up: no more scrolls, go walk again. */
-async function showOutOfPasses() {
-  document.querySelectorAll("video").forEach((video) => video.pause());
-  if (popup || Date.now() - popupDismissedAt < 1500) return;
-  const { gameUrl } = await chrome.storage.local.get("gameUrl");
-  const target = typeof gameUrl === "string" && /^https?:\/\//.test(gameUrl) ? `${gameUrl}/explore` : DEFAULT_GAME_URL;
-
-  popup = document.createElement("div");
-  popup.id = "scrollies-out-of-passes";
-  popup.setAttribute("role", "dialog");
-  popup.setAttribute("aria-modal", "true");
-  popup.setAttribute("aria-labelledby", "scrollies-out-title");
-  popup.innerHTML = `
-    <div class="scrollies-card">
-      <p class="scrollies-eyebrow">Pokémon Scroll</p>
-      <h2 id="scrollies-out-title">No more scrolls</h2>
-      <p>You've used all your Reel Passes. Go back and walk to a Scrollie to earn another — each one unlocks exactly one Reel.</p>
-      <div class="scrollies-actions">
-        <a class="scrollies-primary" href="${target}">Back to Pokémon Scroll</a>
-        <button type="button" class="scrollies-secondary">Close</button>
-      </div>
-    </div>`;
-  popup.querySelector("button").addEventListener("click", () => {
-    popup?.remove();
-    popup = undefined;
-    popupDismissedAt = Date.now();
-  });
-  document.documentElement.appendChild(popup);
-  popup.querySelector("a")?.focus();
+function isLocked() {
+  return Boolean(lockNode);
 }
 
-function hideOutOfPasses() {
-  popup?.remove();
-  popup = undefined;
-}
+// ---------------------------------------------------------------- balance
 
-function ensureBanner() {
-  if (banner) return banner;
-  banner = document.createElement("div");
-  banner.id = "scrollies-reel-gate";
-  banner.setAttribute("role", "status");
-  document.documentElement.appendChild(banner);
-  return banner;
-}
-
-function paint() {
-  if (!onReels()) {
-    banner?.remove();
-    banner = undefined;
-    return;
-  }
-  const node = ensureBanner();
-  if (passes > 0) {
-    node.className = "is-open";
-    node.textContent = `${passes} Reel ${passes === 1 ? "pass" : "passes"}. The next scroll uses one, then this feed locks.`;
-    return;
-  }
-  node.className = "is-locked";
-  node.textContent = "Reels are locked. Walk to a Scrollie to unlock exactly one scroll.";
-}
-
-function block(event) {
-  event.preventDefault();
-  event.stopPropagation();
-}
-
-/** A blocked scroll attempt: lock the feed and show the pop-up. */
-function refuse(event) {
-  block(event);
-  paint();
-  void showOutOfPasses();
-}
-
-async function refresh() {
+async function readBalance() {
   try {
     const response = await chrome.runtime.sendMessage({ type: "balance" });
-    passes = Math.max(0, Math.floor(Number(response?.reelPasses) || 0));
+    tickets = Math.max(0, Math.floor(Number(response?.reelPasses) || 0));
   } catch {
-    passes = 0;
+    tickets = 0;
   }
-  paint();
-  // Opening Reels with nothing left shows the pop-up once; a scroll attempt shows it again.
-  if (onReels() && passes < 1 && !autoShown) {
-    autoShown = true;
-    void showOutOfPasses();
+  try {
+    const stored = await chrome.storage.local.get("gameUrl");
+    if (typeof stored.gameUrl === "string" && /^https?:\/\//.test(stored.gameUrl)) gameUrl = stored.gameUrl;
+  } catch {
+    /* keep default */
   }
-  if (passes > 0) {
-    autoShown = false;
-    hideOutOfPasses();
+  ready = true;
+}
+
+/** Spends one ticket for this Reel. The request id makes it idempotent: the same Reel is never charged twice. */
+async function charge(reelId) {
+  try {
+    const result = await chrome.runtime.sendMessage({ type: "consume", requestId: `reel:${reelId}` });
+    tickets = Math.max(0, Math.floor(Number(result?.remaining) || 0));
+    return Boolean(result?.granted);
+  } catch {
+    return false;
   }
 }
 
-let autoShown = false;
+// ---------------------------------------------------------------- the lock screen
 
-function directionOf(event) {
-  if (event.type === "wheel") return event.deltaY > 12 ? "next" : event.deltaY < -12 ? "back" : null;
+function stopMedia() {
+  document.querySelectorAll("video, audio").forEach((media) => {
+    try {
+      media.pause();
+      media.muted = true;
+    } catch {
+      /* ignore */
+    }
+  });
+}
+
+function buildLock() {
+  const node = document.createElement("div");
+  node.id = "scrollies-lock";
+  node.setAttribute("role", "alertdialog");
+  node.setAttribute("aria-modal", "true");
+  node.setAttribute("aria-labelledby", "scrollies-lock-title");
+  node.setAttribute("aria-describedby", "scrollies-lock-text");
+  node.innerHTML = `
+    <div class="scrollies-lock__card">
+      <p class="scrollies-lock__eyebrow">Pokémon Scroll</p>
+      <div class="scrollies-lock__ticket" aria-hidden="true">0</div>
+      <h1 id="scrollies-lock-title">Out of Reel tickets</h1>
+      <p id="scrollies-lock-text">You've watched all the Reels your tickets allow. Instagram stays locked until you walk to a Scrollie and earn another ticket — one ticket, one Reel.</p>
+      <a class="scrollies-lock__button" href="${gameUrl}/explore">Go walk in Pokémon Scroll</a>
+    </div>`;
+  return node;
+}
+
+function lock() {
+  stopMedia();
+  document.documentElement.classList.add("scrollies-locked");
+  if (lockNode && lockNode.isConnected) return;
+  lockNode = buildLock();
+  document.documentElement.appendChild(lockNode);
+  lockNode.querySelector("a")?.focus();
+  hideBanner();
+}
+
+function unlock() {
+  document.documentElement.classList.remove("scrollies-locked");
+  lockNode?.remove();
+  lockNode = null;
+}
+
+// Keep the lock in place even if the page re-renders or removes it.
+new MutationObserver(() => {
+  if (lockNode && !lockNode.isConnected) {
+    lockNode = null;
+    lock();
+  }
+}).observe(document.documentElement, { childList: true, subtree: false });
+
+// While locked: nothing scrolls, no keys reach Instagram, media stays stopped.
+function swallow(event) {
+  if (!isLocked()) return;
   if (event.type === "keydown") {
-    if (["ArrowDown", "PageDown", "j", "J"].includes(event.key)) return "next";
-    if (event.key === " " && !event.shiftKey) return "next";
-    if (["ArrowUp", "PageUp", "k", "K"].includes(event.key)) return "back";
-  }
-  return null;
-}
-
-function onIntent(event) {
-  if (!onReels()) return;
-  const direction = directionOf(event);
-  if (!direction || direction === "back") return;
-  if (busy) {
-    block(event);
-    return;
-  }
-  if (passes < 1) {
-    refuse(event);
-    return;
-  }
-  busy = true;
-  passes -= 1;
-  paint();
-  chrome.runtime
-    .sendMessage({ type: "consume", requestId: crypto.randomUUID() })
-    .then((result) => {
-      passes = Math.max(0, Math.floor(Number(result?.remaining) || 0));
-      if (!result?.granted) passes = 0;
-    })
-    .finally(() => {
-      busy = false;
-      paint();
-    });
-}
-
-let touchStartY = null;
-window.addEventListener(
-  "touchstart",
-  (event) => {
-    touchStartY = event.changedTouches[0]?.clientY ?? null;
-  },
-  { capture: true, passive: true },
-);
-window.addEventListener(
-  "touchmove",
-  (event) => {
-    if (touchStartY === null) return;
-    const y = event.changedTouches[0]?.clientY ?? touchStartY;
-    if (touchStartY - y < 36) return;
-    touchStartY = y;
-    if (busy) {
-      block(event);
+    // Allow reaching and pressing the lock screen's own button.
+    const inLock = lockNode?.contains(event.target);
+    if (inLock && (event.key === "Enter" || event.key === "Tab" || event.key === " ")) return;
+    if (event.key === "Tab") {
+      event.preventDefault();
+      lockNode?.querySelector("a")?.focus();
       return;
     }
-    if (passes < 1) {
-      refuse(event);
-      return;
-    }
-    busy = true;
-    passes -= 1;
-    paint();
-    chrome.runtime
-      .sendMessage({ type: "consume", requestId: crypto.randomUUID() })
-      .then((result) => {
-        passes = result?.granted ? Math.max(0, Math.floor(Number(result.remaining) || 0)) : 0;
-      })
-      .finally(() => {
-        busy = false;
-        paint();
-      });
-  },
-  { capture: true, passive: false },
-);
+  }
+  if (event.type === "click" || event.type === "pointerdown") {
+    if (lockNode?.contains(event.target)) return;
+  }
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}
+for (const type of ["wheel", "touchmove", "keydown", "click", "pointerdown", "contextmenu"]) {
+  window.addEventListener(type, swallow, { capture: true, passive: false });
+}
+document.addEventListener("play", (event) => isLocked() && event.target?.pause?.(), true);
 
-window.addEventListener("wheel", onIntent, { capture: true, passive: false });
-window.addEventListener("keydown", onIntent, { capture: true });
-chrome.storage.onChanged.addListener(() => void refresh());
-setInterval(() => void refresh(), 3000);
-void refresh();
+// ---------------------------------------------------------------- small status banner on Reels
+
+function showBanner() {
+  if (!reelIdOf(location.pathname) || isLocked()) return hideBanner();
+  if (!bannerNode || !bannerNode.isConnected) {
+    bannerNode = document.createElement("div");
+    bannerNode.id = "scrollies-reel-gate";
+    bannerNode.setAttribute("role", "status");
+    document.documentElement.appendChild(bannerNode);
+  }
+  bannerNode.className = tickets > 0 ? "is-open" : "is-last";
+  bannerNode.textContent =
+    tickets > 0
+      ? `${tickets} Reel ${tickets === 1 ? "ticket" : "tickets"} left. Each new Reel uses one.`
+      : "Last Reel. The next one locks Instagram until you walk to a Scrollie.";
+}
+
+function hideBanner() {
+  bannerNode?.remove();
+  bannerNode = null;
+}
+
+// ---------------------------------------------------------------- the rule
+
+async function evaluate() {
+  if (!ready) await readBalance();
+  const reelId = reelIdOf(location.pathname);
+
+  // Watching the Reel that was just paid for: allowed.
+  if (reelId && reelId === allowedReel) {
+    unlock();
+    showBanner();
+    return;
+  }
+
+  // A new Reel: it costs one ticket.
+  if (reelId) {
+    if (tickets < 1) return lock();
+    if (charging) return;
+    charging = true;
+    const granted = await charge(reelId);
+    charging = false;
+    if (!granted) return lock();
+    allowedReel = reelId;
+    unlock();
+    showBanner();
+    return;
+  }
+
+  // Anywhere else on Instagram: open while tickets remain, locked at zero.
+  allowedReel = null;
+  hideBanner();
+  if (tickets < 1) lock();
+  else unlock();
+}
+
+function onUrlMaybeChanged() {
+  if (location.href === lastUrl) return;
+  lastUrl = location.href;
+  void evaluate();
+}
+
+// Instagram is a single-page app: watch for URL changes.
+setInterval(onUrlMaybeChanged, 300);
+window.addEventListener("popstate", onUrlMaybeChanged);
+
+// Balance changes (tickets earned in the game, or spent in another tab).
+chrome.storage.onChanged.addListener(async () => {
+  await readBalance();
+  if (isLocked() && tickets > 0) {
+    allowedReel = null;
+    lastUrl = "";
+    unlock();
+  }
+  void evaluate();
+});
+
+// Media keeps getting created by Instagram; keep it stopped while locked.
+setInterval(() => isLocked() && stopMedia(), 500);
+
+void readBalance().then(onUrlMaybeChanged);

@@ -30,7 +30,7 @@ With no environment variables the app runs in **demo mode**: progress is stored 
 1. Open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**.
 2. **Load unpacked** → choose the `extension/` folder.
 3. Keep the game open at `http://localhost:5173` — the extension reads your Reel Passes from it.
-4. Open Instagram Reels: each scroll spends one pass. When they run out, Reels lock and a **"No more scrolls"** pop-up sends you back to walk.
+4. Open Instagram: **every new Reel uses one ticket** and the same amount comes off your game account. With no tickets left, **all of Instagram is locked** behind a screen that can’t be closed — its only button takes you back to Pokémon Scroll to walk to a Scrollie. Earning a ticket unlocks it automatically.
 
 ## Real accounts (optional)
 

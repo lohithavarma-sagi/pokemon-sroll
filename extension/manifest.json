@@ -3,7 +3,10 @@
   "name": "Pokémon Scroll Reels",
   "version": "1.0.0",
   "description": "Walk to a Scrollie to scroll exactly one Instagram Reel.",
-  "permissions": ["storage", "tabs"],
+  "permissions": [
+    "storage",
+    "tabs"
+  ],
   "host_permissions": [
     "https://www.instagram.com/*",
     "https://instagram.com/*",
@@ -20,21 +23,38 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://www.instagram.com/*", "https://instagram.com/*"],
-      "js": ["instagram.js"],
-      "css": ["instagram.css"],
-      "run_at": "document_idle"
+      "matches": [
+        "https://www.instagram.com/*",
+        "https://instagram.com/*"
+      ],
+      "js": [
+        "instagram.js"
+      ],
+      "css": [
+        "instagram.css"
+      ],
+      "run_at": "document_start"
     },
     {
-      "matches": ["http://127.0.0.1/*", "http://localhost/*"],
-      "js": ["game-sync.js"],
+      "matches": [
+        "http://127.0.0.1/*",
+        "http://localhost/*"
+      ],
+      "js": [
+        "game-sync.js"
+      ],
       "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["page-ping.js"],
-      "matches": ["http://127.0.0.1/*", "http://localhost/*"]
+      "resources": [
+        "page-ping.js"
+      ],
+      "matches": [
+        "http://127.0.0.1/*",
+        "http://localhost/*"
+      ]
     }
   ]
 }
