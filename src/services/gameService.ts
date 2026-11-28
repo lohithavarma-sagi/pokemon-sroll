@@ -4,7 +4,7 @@ import { requireSupabase } from "../lib/supabase";
 import type { AvatarConfig, GameState, OwnedCreature } from "../types";
 import { sanitizeAvatar, saveAvatarToSupabase } from "./avatarService";
 import { getCreatureById, normalizeCollection, pickWeightedCreature } from "./collectionService";
-import { assertValidLocation, completeDestinationInSupabase } from "./rewardService";
+import { assertValidLocation, completeDestinationInSupabase, consumeReelPass } from "./rewardService";
 import {
   assertValidGoals,
   assertValidSession,
@@ -32,6 +32,8 @@ export interface GameBackend {
   saveAvatar(avatar: AvatarConfig): Promise<GameState>;
   saveWalkingSession(distanceKm: number): Promise<GameState>;
   updateGoals(daily: number, weekly: number): Promise<GameState>;
+  /** Spends one Reel Pass for one Reel. Never goes below zero. */
+  spendReelPass(requestId: string): Promise<{ granted: boolean; state: GameState }>;
 }
 
 export const EMPTY_GAME_STATE: GameState = {
@@ -194,6 +196,17 @@ export function createDemoBackend(): GameBackend {
         save.weeklyGoal = weekly;
       });
     },
+
+    async spendReelPass() {
+      let granted = false;
+      const state = await update((save) => {
+        if (save.reelPasses > 0) {
+          save.reelPasses -= 1;
+          granted = true;
+        }
+      });
+      return { granted, state };
+    },
   };
 }
 
@@ -253,6 +266,11 @@ export function createSupabaseBackend(userId: string): GameBackend {
     async updateGoals(daily, weekly) {
       await updateGoalsInSupabase(userId, daily, weekly);
       return load();
+    },
+    async spendReelPass(requestId) {
+      // Atomic and idempotent in the database (consume_reel_pass).
+      const { granted } = await consumeReelPass(requestId);
+      return { granted, state: await load() };
     },
   };
 }

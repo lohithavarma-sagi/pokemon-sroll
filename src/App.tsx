@@ -15,6 +15,7 @@ import NotFound from "./pages/NotFound";
 const Explore = lazy(() => import("./pages/Explore"));
 const Collection = lazy(() => import("./pages/Collection"));
 const Avatar = lazy(() => import("./pages/Avatar"));
+const ReelSim = lazy(() => import("./pages/ReelSim"));
 
 /** Gate for every game route. One GameProvider, keyed by user so sign-out clears account state. */
 function AuthenticatedApp() {
@@ -53,6 +54,7 @@ export default function App() {
                 <Route path="explore" element={<Explore />} />
                 <Route path="collection" element={<Collection />} />
                 <Route path="avatar" element={<Avatar />} />
+                <Route path="reels-sim" element={<ReelSim />} />
                 <Route path="*" element={<NotFound />} />
               </Route>
             </Route>

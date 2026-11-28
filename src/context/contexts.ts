@@ -30,6 +30,8 @@ export interface GameContextValue extends GameActions {
   clearError: () => void;
   /** Demo mode only: restore the sample save. */
   resetDemoProgress: () => Promise<void>;
+  /** Spends one Reel Pass for one Reel; resolves false when there are none left. */
+  spendReelPass: (requestId: string) => Promise<boolean>;
   /** Most recently awarded creature, so any page can react to a new discovery. */
   lastDiscovery: Creature | null;
 }

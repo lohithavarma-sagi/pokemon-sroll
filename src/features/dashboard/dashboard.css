@@ -699,3 +699,11 @@ a.slot:hover {
   font-size: 3rem;
   color: var(--ink);
 }
+
+.resource__side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}

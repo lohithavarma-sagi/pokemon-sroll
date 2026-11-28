@@ -129,6 +129,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [runMutation, applyState],
   );
 
+  const spendReelPass = useCallback(
+    (requestId: string) =>
+      runMutation(`reel:${requestId}`, async (active) => {
+        const { granted, state } = await active.spendReelPass(requestId);
+        applyState(state);
+        return granted;
+      }),
+    [runMutation, applyState],
+  );
+
   const resetDemoProgress = useCallback(async () => {
     if (mode !== "demo") return;
     resetDemoSave();
@@ -179,6 +189,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         saveAvatar,
         saveWalkingSession,
         updateGoals,
+        spendReelPass,
         resetDemoProgress,
         lastDiscovery,
       },
@@ -194,6 +205,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       saveAvatar,
       saveWalkingSession,
       updateGoals,
+      spendReelPass,
       resetDemoProgress,
       lastDiscovery,
     ],
