@@ -1,1 +1,58 @@
-[]
+[
+  {
+    "id": "fox",
+    "name": "Fox",
+    "rarity": "common",
+    "element": "",
+    "image": "/assets/creatures/fox.png",
+    "description": ""
+  },
+  {
+    "id": "jellyfish",
+    "name": "Jellyfish",
+    "rarity": "common",
+    "element": "",
+    "image": "/assets/creatures/jellyfish.png",
+    "description": ""
+  },
+  {
+    "id": "spiral",
+    "name": "Spiral",
+    "rarity": "common",
+    "element": "",
+    "image": "/assets/creatures/spiral.png",
+    "description": ""
+  },
+  {
+    "id": "christmas-tree",
+    "name": "Christmas Tree",
+    "rarity": "uncommon",
+    "element": "",
+    "image": "/assets/creatures/christmas-tree.png",
+    "description": ""
+  },
+  {
+    "id": "penguin",
+    "name": "Penguin",
+    "rarity": "uncommon",
+    "element": "",
+    "image": "/assets/creatures/penguin.png",
+    "description": ""
+  },
+  {
+    "id": "rainbow",
+    "name": "Rainbow",
+    "rarity": "rare",
+    "element": "",
+    "image": "/assets/creatures/rainbow.png",
+    "description": ""
+  },
+  {
+    "id": "saturn",
+    "name": "Saturn",
+    "rarity": "rare",
+    "element": "",
+    "image": "/assets/creatures/saturn.png",
+    "description": ""
+  }
+]

@@ -14,7 +14,7 @@ src/
 ├── context/, hooks/                  GameContext / AuthContext, useGame()      (Dashboard)
 ├── services/                         Data + Supabase adapters                  (Dashboard)
 ├── types.ts                          Shared data contract                      (everyone — change only by agreement)
-├── data/creatures.json               Scrollie catalogue (currently empty)      (Missy)
+├── data/creatures.json               Scrollie catalogue (7 Scrollies)          (Missy)
 ├── pages/
 │   ├── Dashboard.tsx                 /            Adventure HQ                 (Dashboard)
 │   ├── Explore.tsx                   /explore     route entry → map module     (Yifan)
@@ -163,7 +163,7 @@ Don't store a separate avatar copy anywhere else. `game.avatar` is the source of
 
 ## E. Missy — Scrollie artwork
 
-`src/data/creatures.json` is **intentionally empty (`[]`)**, and no Scrollie names, rarities or artwork have been made up. Until entries exist, the dashboard shows empty inventory slots and "Catalogue pending", and the demo "Simulate visit" button explains that the catalogue is empty.
+`src/data/creatures.json` holds the **seven original Scrollies**: Fox, Jellyfish and Spiral (common), Christmas Tree and Penguin (uncommon), and Rainbow and Saturn (rare). They were cut from the hand-drawn sheet into transparent PNGs in `public/assets/creatures/`. Names are temporary, and `element` and `description` are left empty for the team to fill in. Epic and Legendary are supported but currently unused, so random draws only pick from Scrollies that exist.
 
 1. Put each image in `public/assets/creatures/`. Use a lowercase, hyphenated file name with no spaces (for example `moss-pup.png`).
 2. Format: transparent PNG or SVG, square (about **512 × 512**), subject centred, roughly 10% padding. Slots use `object-fit: contain`, so nothing is stretched or cropped.
@@ -185,7 +185,7 @@ Don't store a separate avatar copy anywhere else. `game.avatar` is the source of
 - `id` must be unique, lowercase, and **never renamed** once players own the Scrollie.
 - `rarity` must be one of `common`, `uncommon`, `rare`, `epic`, `legendary`. The slot's bottom edge and rarity label pick up the colour automatically. Draw weights are 50 / 25 / 15 / 7 / 3.
 - That's the only change needed: the dashboard inventory, Dex progress, demo mode and reward draw all read from this file. A missing or broken image shows a neutral "no artwork" slot.
-4. When using Supabase, add the same rows to the `creatures` table in a new migration. The end of the initial migration shows the statement shape.
+4. When using Supabase, keep `supabase/migrations/20261128010000_seed_scrollie_catalogue.sql` in sync with `creatures.json`.
 
 ---
 

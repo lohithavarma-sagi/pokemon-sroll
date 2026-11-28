@@ -36,7 +36,8 @@ export default function CollectionPlaceholder() {
       {selected && (
         <div className="placeholder__result" data-rarity={selected.rarity}>
           <span className="rarity-text">
-            {RARITY_LABELS[selected.rarity]} · {selected.element}
+            {RARITY_LABELS[selected.rarity]}
+            {selected.element && ` · ${selected.element}`}
           </span>
           <strong>{selected.name}</strong>
           {selected.description && <p>{selected.description}</p>}
