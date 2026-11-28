@@ -11,7 +11,7 @@ import {
 import { useEffect, useRef } from 'react'
 import { GOOGLE_MAP_ID } from '../../../shared/config'
 import { DestinationMarkersGoogle } from '../../map/components/DestinationMarkersGoogle'
-import { UserDot } from '../../map/components/DestinationPin'
+import { UserAvatar } from '../../map/components/DestinationPin'
 import { offsetBy } from '../lib/path'
 import type { SimMapEngine, SimMapProps } from './engine'
 
@@ -22,7 +22,7 @@ const FP_ZOOM = 20.5
 const FP_LOOK_AHEAD_M = 22
 
 /** Simulation map on Google Maps: same overlays, pins, walker and camera behaviour as the OpenStreetMap version. */
-export function SimMapGoogle({ pos, first, heading, radius, routePoints, walkedPoints, markers, onEngine, onReady, onMapClick, onUserDrag }: SimMapProps) {
+export function SimMapGoogle({ pos, first, heading, moving, avatarHeading, radius, routePoints, walkedPoints, markers, onEngine, onReady, onMapClick, onUserDrag }: SimMapProps) {
   const map = useMap('sim')
   const mini = useMap('mini')
   const [walkerRef, walker] = useAdvancedMarkerRef()
@@ -89,7 +89,7 @@ export function SimMapGoogle({ pos, first, heading, radius, routePoints, walkedP
           <AdvancedMarker ref={walkerRef} position={pos} anchorPoint={AdvancedMarkerAnchorPoint.BOTTOM} zIndex={1000} title="Simulated walker">
             <div className="walker">
               <span className="walker-label">You (simulated)</span>
-              <UserDot label="Simulated walker" />
+              <UserAvatar heading={avatarHeading} moving={moving} label="Simulated walker" />
             </div>
           </AdvancedMarker>
         )}
@@ -111,7 +111,7 @@ export function SimMapGoogle({ pos, first, heading, radius, routePoints, walkedP
             {overlays}
             <DestinationMarkersGoogle {...markers} />
             <AdvancedMarker ref={miniWalkerRef} position={pos} anchorPoint={AdvancedMarkerAnchorPoint.CENTER} title="Simulated walker">
-              <UserDot label="Simulated walker" />
+              <UserAvatar heading={0} moving={moving} label="Simulated walker" />
             </AdvancedMarker>
           </Map>
         </div>

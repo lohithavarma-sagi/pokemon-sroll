@@ -9,6 +9,7 @@ import { MapViewGoogle } from './components/MapViewGoogle'
 import { RadiusSelector } from './components/RadiusSelector'
 import { VisitNotice } from './components/VisitNotice'
 import { useArrival } from './hooks/useArrival'
+import { useMovement } from './hooks/useLiveLocation'
 import { useGeolocation, useGeoPermission } from './hooks/useGeolocation'
 import { useNearbyDestinations } from './hooks/useNearbyDestinations'
 import { useRadius } from './hooks/useRadius'
@@ -48,6 +49,8 @@ function MapExperience() {
   const { visits, statusOf, shown } = useDestinationView(destinations, geo.coords)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [recenterSignal, setRecenterSignal] = useState(0)
+  const [follow, setFollow] = useState(true)
+  const { heading, moving } = useMovement(geo.coords, geo.heading)
   const { progress, arrived, dismissArrived } = useArrival(geo.coords, geo.accuracy, visits)
 
   if (!geo.coords) {
@@ -74,10 +77,23 @@ function MapExperience() {
           focusedId={focusedId}
           onMarkerClick={setFocusedId}
           recenterSignal={recenterSignal}
+          heading={heading}
+          moving={moving}
+          follow={follow}
+          onUserPan={() => setFollow(false)}
         />
         <div className="map-toolbar">
           <RadiusSelector value={radius} onChange={setRadius} />
-          <button className="icon-btn floating" onClick={() => setRecenterSignal((n) => n + 1)} aria-label="Recenter on me">
+          <button
+            className={follow ? 'icon-btn floating following' : 'icon-btn floating'}
+            onClick={() => {
+              setFollow(true)
+              setRecenterSignal((n) => n + 1)
+            }}
+            aria-label={follow ? 'Following you' : 'Follow me again'}
+            aria-pressed={follow}
+            title={follow ? 'Following you' : 'Follow me again'}
+          >
             ◎
           </button>
         </div>

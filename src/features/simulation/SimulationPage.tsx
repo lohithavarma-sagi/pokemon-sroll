@@ -135,6 +135,8 @@ function Simulation() {
   /** Direction the walker faces (first person) — separate from the map bearing so 3D/2D keep their own. */
   const headingRef = useRef(0)
   const [heading, setHeading] = useState(0)
+  /** Main map's rotation at the last commit, so the avatar's beam points the right way on a rotated map. */
+  const [mapBearing, setMapBearing] = useState(0)
 
   /** The active map (OpenStreetMap or Google), driven through one small interface. */
   const engineRef = useRef<SimMapEngine | null>(null)
@@ -303,6 +305,7 @@ function Simulation() {
         lastCommit = t
         if (p) setPos({ ...p })
         setHeading(headingRef.current)
+        setMapBearing(engine?.bearing() ?? 0)
         if (w) setProgress(w.traveled)
         if (walkedAcc > 0) {
           addWalked(walkedAcc)
@@ -404,6 +407,8 @@ function Simulation() {
           pos={pos}
           first={first}
           heading={heading}
+          moving={!!walk?.path}
+          avatarHeading={(heading - mapBearing + 360) % 360}
           radius={radius}
           routePoints={walk?.path ? walk.path.points : null}
           walkedPoints={walk?.path ? walkedPart(walk.path, progress) : null}

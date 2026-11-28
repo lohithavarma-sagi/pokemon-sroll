@@ -30,6 +30,10 @@ export interface SimMapProps {
   pos: LatLng | null
   first: boolean
   heading: number
+  /** The walker is on the move (walking bob). */
+  moving: boolean
+  /** Walker's direction relative to the main map's rotation, for the avatar's beam. */
+  avatarHeading: number
   radius: number
   routePoints: LatLng[] | null
   walkedPoints: LatLng[] | null

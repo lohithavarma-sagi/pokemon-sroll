@@ -3,7 +3,7 @@ import { LngLat, type Marker as MarkerInstance } from 'maplibre-gl'
 import { useEffect, useMemo, useRef } from 'react'
 import { MAP_STYLE_URL } from '../../../shared/config'
 import { DestinationMarkers } from '../../map/components/DestinationMarkers'
-import { UserDot } from '../../map/components/DestinationPin'
+import { UserAvatar } from '../../map/components/DestinationPin'
 import { circlePolygon, lineString } from '../../map/lib/geojson'
 import type { LatLng } from '../../map/types'
 import { offsetBy } from '../lib/path'
@@ -15,7 +15,7 @@ const LOOK_AHEAD_M = 40
 const ll = (p: LatLng): [number, number] => [p.lng, p.lat]
 
 /** Simulation map on free OpenStreetMap (MapLibre + OpenFreeMap 3D buildings). */
-export function SimMapOsm({ pos, first, heading, radius, routePoints, walkedPoints, markers, onEngine, onReady, onMapClick, onUserDrag }: SimMapProps) {
+export function SimMapOsm({ pos, first, heading, moving, avatarHeading, radius, routePoints, walkedPoints, markers, onEngine, onReady, onMapClick, onUserDrag }: SimMapProps) {
   const { sim, mini } = useMap()
   const walkerRef = useRef<MarkerInstance | null>(null)
   const miniWalkerRef = useRef<MarkerInstance | null>(null)
@@ -90,7 +90,7 @@ export function SimMapOsm({ pos, first, heading, radius, routePoints, walkedPoin
               <Marker ref={walkerRef} longitude={pos.lng} latitude={pos.lat} anchor="bottom" style={{ zIndex: 10 }}>
                 <div className="walker">
                   <span className="walker-label">You (simulated)</span>
-                  <UserDot label="Simulated walker" />
+                  <UserAvatar heading={avatarHeading} moving={moving} label="Simulated walker" />
                 </div>
               </Marker>
             )}
@@ -111,7 +111,7 @@ export function SimMapOsm({ pos, first, heading, radius, routePoints, walkedPoin
             {overlays}
             <DestinationMarkers {...markers} />
             <Marker ref={miniWalkerRef} longitude={pos.lng} latitude={pos.lat} anchor="center">
-              <UserDot label="Simulated walker" />
+              <UserAvatar heading={0} moving={moving} label="Simulated walker" />
             </Marker>
           </Map>
         </div>
