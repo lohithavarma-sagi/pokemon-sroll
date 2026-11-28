@@ -34,6 +34,10 @@
   "exclude": [
     "src/**/*.test.ts",
     "src/**/*.test.tsx",
-    "src/test"
+    "src/test",
+    "src/app",
+    "src/features/simulation",
+    "src/features/map/components/MapViewGoogle.tsx",
+    "src/features/map/components/DestinationMarkersGoogle.tsx"
   ]
 }

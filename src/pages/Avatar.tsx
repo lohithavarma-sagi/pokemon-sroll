@@ -1,10 +1,6 @@
-import TrainerStudioPlaceholder from "../features/avatar/TrainerStudioPlaceholder";
+import AvatarEditor from "../features/avatar/AvatarEditor";
 
-/**
- * Trainer Studio route (/avatar).
- * Integration: swap TrainerStudioPlaceholder for the avatar editor, e.g.
- *   import AvatarEditor from "../features/avatar/AvatarEditor";
- */
+/** Trainer Studio. Aubrey's 3D closet, saved into the shared trainer. */
 export default function Avatar() {
-  return <TrainerStudioPlaceholder />;
+  return <AvatarEditor />;
 }

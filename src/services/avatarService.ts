@@ -15,14 +15,31 @@ function cleanField(value: unknown, fallback: string): string {
  * AvatarConfig. Unknown option IDs are kept so Trainer Studio can introduce
  * new options freely; its renderer decides how to draw them.
  */
+const COLOR_KEYS = ["body", "hair", "top", "bottom", "shoes", "accessory"] as const;
+
+function cleanColors(value: unknown): AvatarConfig["colors"] {
+  if (!value || typeof value !== "object") return undefined;
+  const source = value as Record<string, unknown>;
+  const colors: NonNullable<AvatarConfig["colors"]> = {};
+  for (const key of COLOR_KEYS) {
+    const hex = source[key];
+    if (hex === null) colors[key] = null;
+    else if (typeof hex === "string" && /^#[0-9a-fA-F]{6}$/.test(hex)) colors[key] = hex;
+  }
+  return Object.keys(colors).length > 0 ? colors : undefined;
+}
+
 export function sanitizeAvatar(value: unknown): AvatarConfig {
   const source = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+  const colors = cleanColors(source.colors);
   return {
     skin: cleanField(source.skin, DEFAULT_AVATAR.skin),
     hair: cleanField(source.hair, DEFAULT_AVATAR.hair),
     shirt: cleanField(source.shirt, DEFAULT_AVATAR.shirt),
     pants: cleanField(source.pants, DEFAULT_AVATAR.pants),
     accessory: cleanField(source.accessory, DEFAULT_AVATAR.accessory),
+    shoes: cleanField(source.shoes, "none"),
+    ...(colors ? { colors } : {}),
   };
 }
 

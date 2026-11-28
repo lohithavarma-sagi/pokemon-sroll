@@ -29,6 +29,9 @@ export interface AvatarConfig {
   shirt: string;
   pants: string;
   accessory: string;
+  /** Trainer Studio keeps shoes and dye colours alongside the shared outfit ids. */
+  shoes?: string;
+  colors?: Partial<Record<"body" | "hair" | "top" | "bottom" | "shoes" | "accessory", string | null>>;
 }
 
 export interface GameState {
