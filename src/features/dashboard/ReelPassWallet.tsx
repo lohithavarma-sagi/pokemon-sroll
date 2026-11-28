@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { Map, Play, Smartphone } from "lucide-react";
+import { Map, Play } from "lucide-react";
 import GameButton from "../../components/GameButton";
 import Modal from "../../components/Modal";
 import ReelPassIcon from "../../components/ReelPassIcon";
-import { config } from "../../config";
 
 interface ReelPassWalletProps {
   reelPasses: number;
@@ -28,11 +27,8 @@ export default function ReelPassWallet({ reelPasses }: ReelPassWalletProps) {
         </div>
       </div>
       <div className="resource__side">
-        <GameButton to="/reels-sim" variant="ghost" size="sm" icon={<Smartphone size={13} aria-hidden="true" />} aria-label="Reel simulator">
-          Simulator
-        </GameButton>
         {balance > 0 ? (
-          <GameButton href={config.instagramReelsUrl} variant="gold" size="sm" icon={<Play size={13} aria-hidden="true" />}>
+          <GameButton to="/reels-sim" variant="gold" size="sm" icon={<Play size={13} aria-hidden="true" />}>
             Watch Reel
           </GameButton>
         ) : (
