@@ -42,8 +42,6 @@ export default function MainLayout() {
       </main>
       <footer className="app-footer">
         <span>Pokémon Scroll</span>
-        <span aria-hidden="true">·</span>
-        <span>Explore more. Scroll with intention.</span>
       </footer>
       <MobileNavigation />
     </div>

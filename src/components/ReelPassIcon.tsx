@@ -1,29 +1,21 @@
-import { useId } from "react";
-
 interface ReelPassIconProps {
   size?: number;
   className?: string;
 }
 
-/** Original ticket-style Reel Pass mark. */
+/** Flat ticket glyph used for the Reel Pass resource. */
 export default function ReelPassIcon({ size = 24, className }: ReelPassIconProps) {
-  const gradientId = `reelpass${useId().replace(/:/g, "")}`;
   return (
-    <svg className={className} width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FFE08A" />
-          <stop offset="1" stopColor="#F2A922" />
-        </linearGradient>
-      </defs>
+    <svg className={className} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path
-        d="M8 10h32a4 4 0 0 1 4 4v5a5 5 0 0 0 0 10v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5a5 5 0 0 0 0-10v-5a4 4 0 0 1 4-4Z"
-        fill={`url(#${gradientId})`}
-        stroke="#7A4F00"
-        strokeWidth="2"
+        d="M3 6.5h18v3.2a2.3 2.3 0 0 0 0 4.6v3.2H3v-3.2a2.3 2.3 0 0 0 0-4.6Z"
+        fill="#ddb451"
+        stroke="#7a5c17"
+        strokeWidth="1"
+        strokeLinejoin="round"
       />
-      <path d="M32 12v24" stroke="#7A4F00" strokeWidth="2" strokeDasharray="3 3" opacity="0.6" />
-      <path d="M15 17.5 25 24l-10 6.5Z" fill="#0B1426" />
+      <path d="M16 7.5v9" stroke="#7a5c17" strokeWidth="1" strokeDasharray="1.4 1.4" />
+      <path d="M8.2 9.6 12.6 12l-4.4 2.4Z" fill="#2b2209" />
     </svg>
   );
 }

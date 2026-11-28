@@ -1,0 +1,74 @@
+.backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.backdrop__plane {
+  position: absolute;
+  background-image: url("/assets/environments/world-terrain.jpg");
+  background-repeat: repeat;
+  background-size: 2400px 1600px;
+}
+
+/* ---------------------------------------------------------------- tilted ground plane */
+.backdrop--tilted {
+  --horizon: 24%;
+  background: linear-gradient(180deg, #33505a 0%, #6f8d91 calc(var(--horizon) - 8%), #b7c4b8 var(--horizon));
+  perspective: 560px;
+  perspective-origin: 50% var(--horizon);
+}
+
+.backdrop--tilted .backdrop__plane {
+  left: 50%;
+  bottom: -10%;
+  width: 7200px;
+  height: 3200px;
+  margin-left: -3600px;
+  background-position: center bottom;
+  transform-origin: 50% 100%;
+  transform: rotateX(76deg);
+}
+
+/* Atmospheric haze where the ground meets the sky. */
+.backdrop--tilted .backdrop__haze {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(183, 196, 184, 0) calc(var(--horizon) - 6%),
+    rgba(183, 196, 184, 1) calc(var(--horizon) + 1%),
+    rgba(183, 196, 184, 0.5) calc(var(--horizon) + 9%),
+    rgba(183, 196, 184, 0) calc(var(--horizon) + 26%)
+  );
+}
+
+/* Legibility for HUD overlays: darker top edge, side vignette, fade into the page. */
+.backdrop--tilted .backdrop__shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(18, 25, 30, 0.55) 0%, rgba(18, 25, 30, 0) 18%),
+    linear-gradient(0deg, var(--surface-0) 0%, rgba(18, 25, 30, 0.6) 9%, rgba(18, 25, 30, 0) 30%),
+    radial-gradient(120% 90% at 50% 70%, rgba(18, 25, 30, 0) 55%, rgba(18, 25, 30, 0.45) 100%);
+}
+
+/* ---------------------------------------------------------------- flat backdrop */
+.backdrop--flat {
+  background: var(--surface-0);
+}
+
+.backdrop--flat .backdrop__plane {
+  inset: 0;
+  background-position: center;
+  opacity: 0.55;
+}
+
+.backdrop--flat .backdrop__shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(18, 25, 30, 0.92) 0%, rgba(18, 25, 30, 0.7) 45%, rgba(18, 25, 30, 0.35) 100%),
+    linear-gradient(0deg, var(--surface-0) 0%, rgba(18, 25, 30, 0) 30%);
+}

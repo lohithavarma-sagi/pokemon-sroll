@@ -14,21 +14,17 @@ export default function TrainerStudioPlaceholder() {
   return (
     <IntegrationPlaceholder
       label="Trainer Studio"
-      title={`${game.username}'s trainer`}
-      description="Hairstyles, outfits, accessories and a live preview will appear here once the Trainer Studio module is connected. Saved changes show up everywhere instantly."
+      title={game.username}
+      description="Appearance, outfits and accessories with a live preview appear here once Trainer Studio is connected. Saved changes update everywhere."
       modulePath="src/features/avatar/"
-      art={
-        <div className="placeholder__trainer">
-          <AvatarPreview avatar={game.avatar} size={320} />
-        </div>
-      }
+      art={<AvatarPreview avatar={game.avatar} size={360} />}
     >
       <div className="placeholder__actions">
         <GameButton to="/explore" variant="primary" icon={<Map size={16} aria-hidden="true" />}>
-          Explore World
+          Explore
         </GameButton>
         <GameButton to="/" icon={<House size={16} aria-hidden="true" />}>
-          Back to HQ
+          HQ
         </GameButton>
       </div>
     </IntegrationPlaceholder>

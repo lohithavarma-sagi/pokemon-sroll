@@ -1,6 +1,7 @@
 import { DEFAULT_AVATAR } from "../features/avatar/avatarOptions";
-import type { AvatarConfig, OwnedCreature } from "../types";
+import { CREATURES } from "../services/collectionService";
 import type { WalkingSession } from "../services/walkingService";
+import type { AvatarConfig, OwnedCreature } from "../types";
 
 /** Everything demo mode keeps in local storage. Never sent to a backend. */
 export interface DemoSave {
@@ -18,32 +19,37 @@ export interface DemoSave {
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
-/** Sample progress for presenting the dashboard before the backend is connected. */
+/**
+ * Sample progress for presenting the app before the backend is connected.
+ * Owned Scrollies are drawn from the real catalogue (src/data/creatures.json),
+ * so nothing here invents characters. With an empty catalogue the collection
+ * starts empty, and visits/passes stay consistent with it.
+ */
 export function createDemoSave(now: number = Date.now()): DemoSave {
   const at = (msAgo: number) => new Date(now - msAgo).toISOString();
+  const quantities = [1, 2, 3, 1, 1, 1];
+  const collection: OwnedCreature[] = CREATURES.slice(0, quantities.length).map((creature, index) => ({
+    creatureId: creature.id,
+    quantity: quantities[index] ?? 1,
+    discoveredAt: at((index + 1) * 0.9 * DAY),
+  }));
+  const visits = collection.reduce((sum, owned) => sum + owned.quantity, 0);
+
   return {
     version: 1,
-    username: "Nova",
+    username: "Explorer",
     reelPasses: 3,
-    collection: [
-      { creatureId: "ember", quantity: 1, discoveredAt: at(2 * HOUR) },
-      { creatureId: "glimmoth", quantity: 2, discoveredAt: at(1 * DAY) },
-      { creatureId: "sprout", quantity: 3, discoveredAt: at(2 * DAY) },
-      { creatureId: "puddlepup", quantity: 1, discoveredAt: at(3 * DAY) },
-      { creatureId: "pebblit", quantity: 1, discoveredAt: at(5 * DAY) },
-      { creatureId: "breezle", quantity: 1, discoveredAt: at(8 * DAY) },
-    ],
+    collection,
     avatar: { ...DEFAULT_AVATAR },
     dailyGoal: 3,
     weeklyGoal: 15,
-    destinationsVisited: 9,
+    destinationsVisited: Math.max(3, visits),
     sessions: [
       { distanceKm: 1.2, recordedAt: at(1 * HOUR) },
       { distanceKm: 0.9, recordedAt: at(1 * DAY) },
       { distanceKm: 2.4, recordedAt: at(2 * DAY) },
       { distanceKm: 1.6, recordedAt: at(4 * DAY) },
       { distanceKm: 3.1, recordedAt: at(9 * DAY) },
-      { distanceKm: 2.2, recordedAt: at(13 * DAY) },
     ],
   };
 }

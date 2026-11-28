@@ -1,12 +1,12 @@
 # Pokémon Scroll
 
-A location-based creature-collecting adventure that trades endless scrolling for real-world exploration. Visit nearby Discovery Points, meet original creatures and earn **Reel Passes**. Each pass unlocks one Instagram Reel through the companion browser extension.
+A location-based creature-collecting adventure that trades endless scrolling for real-world exploration. Visit nearby Discovery Points, collect Scrollies and earn **Reel Passes**. Each pass unlocks one Instagram Reel through the companion browser extension.
 
 ## Features
 
-- **Adventure HQ:** an illustrated adventure world featuring your trainer, a Reel Pass wallet, Recent Discoveries, Creature Dex progress and personal Exploration Goals.
+- **Adventure HQ:** your trainer standing in the world, with Reel Passes, Scrollie Dex progress, exploration goals and a Scrollie inventory.
 - **Explore World:** a real map of nearby Discovery Points with arrival check-ins.
-- **Creature Dex:** your collection of original creatures across five rarities.
+- **Scrollie Dex:** your collection of Scrollies across five rarities.
 - **Trainer Studio:** customise your trainer's look.
 
 There are no levels, streaks, leaderboards or paid rewards. You just explore.

@@ -3,7 +3,8 @@ import type { Creature, DiscoveredCreature, OwnedCreature, Rarity } from "../typ
 
 const RARITIES: readonly Rarity[] = ["common", "uncommon", "rare", "epic", "legendary"];
 
-export const FALLBACK_CREATURE_IMAGE = "/assets/placeholders/creature-fallback.svg";
+/** Empty image path: CreatureImage renders a neutral artwork slot instead. */
+export const FALLBACK_CREATURE_IMAGE = "";
 
 function isRarity(value: unknown): value is Rarity {
   return typeof value === "string" && (RARITIES as readonly string[]).includes(value);
@@ -48,11 +49,11 @@ export function getCreatureOrFallback(id: string): Creature {
   return (
     creaturesById.get(id) ?? {
       id,
-      name: "Unknown Creature",
+      name: "Unknown Scrollie",
       rarity: "common",
       element: "Unknown",
       image: FALLBACK_CREATURE_IMAGE,
-      description: "This creature hasn't been catalogued yet.",
+      description: "This Scrollie isn't in the catalogue yet.",
     }
   );
 }
@@ -150,6 +151,6 @@ export function pickWeightedCreature(random: () => number = Math.random): Creatu
     if (roll < 0) return creature;
   }
   const last = CREATURES[CREATURES.length - 1];
-  if (!last) throw new Error("The creature catalogue is empty.");
+  if (!last) throw new Error("No Scrollies in the catalogue yet. Add entries to src/data/creatures.json.");
   return last;
 }

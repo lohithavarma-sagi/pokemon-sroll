@@ -20,7 +20,7 @@ export const config = {
   dataMode: (isSupabaseConfigured && !forceDemo ? "supabase" : "demo") as DataMode,
 
   /** Versioned so a future shape change can't load stale demo data. */
-  demoStorageKey: "pokemon-scroll:demo:v1",
+  demoStorageKey: "pokemon-scroll:demo:v2",
 
   /** Refresh shared state when the tab regains focus (e.g. after the extension spends a pass). */
   focusRefreshMinIntervalMs: 5_000,

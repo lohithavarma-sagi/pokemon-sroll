@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FALLBACK_CREATURE_IMAGE } from "../services/collectionService";
+import { ImageOff } from "lucide-react";
 
 interface CreatureImageProps {
   src: string;
@@ -8,21 +8,30 @@ interface CreatureImageProps {
   eager?: boolean;
 }
 
-/** Creature artwork with a safe fallback for missing or broken files. */
+/**
+ * Scrollie artwork. Transparent PNG/SVG is shown with object-fit: contain.
+ * Missing or broken files render a neutral slot instead of a broken image.
+ */
 export default function CreatureImage({ src, alt, className, eager }: CreatureImageProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const showFallback = !src || failedSrc === src;
+
+  if (!src || failedSrc === src) {
+    return (
+      <div className={["art-missing", className].filter(Boolean).join(" ")} role={alt ? "img" : undefined} aria-label={alt || undefined}>
+        <ImageOff aria-hidden="true" />
+      </div>
+    );
+  }
+
   return (
     <img
       className={["creature-art", className].filter(Boolean).join(" ")}
-      src={showFallback ? FALLBACK_CREATURE_IMAGE : src}
+      src={src}
       alt={alt}
       loading={eager ? "eager" : "lazy"}
       decoding="async"
       draggable={false}
-      onError={() => {
-        if (!showFallback) setFailedSrc(src);
-      }}
+      onError={() => setFailedSrc(src)}
     />
   );
 }

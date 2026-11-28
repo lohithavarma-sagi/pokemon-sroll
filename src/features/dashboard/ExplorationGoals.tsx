@@ -1,8 +1,6 @@
 import { useState } from "react";
-import { Check, Pencil, Route } from "lucide-react";
+import { Pencil } from "lucide-react";
 import GameButton from "../../components/GameButton";
-import GamePanel from "../../components/GamePanel";
-import PanelHeader from "../../components/PanelHeader";
 import ProgressBar from "../../components/ProgressBar";
 import { formatKm, progressPercent } from "../../services/walkingService";
 import type { GameState } from "../../types";
@@ -16,28 +14,20 @@ interface GoalRowProps {
   label: string;
   value: number;
   goal: number;
-  color: string;
 }
 
-function GoalRow({ label, value, goal, color }: GoalRowProps) {
-  const percent = progressPercent(value, goal);
-  const reached = goal > 0 && value >= goal;
+function GoalRow({ label, value, goal }: GoalRowProps) {
   return (
     <div className="goal-row">
       <div className="goal-row__top">
         <span className="goal-row__label">{label}</span>
         <span className="goal-row__value">
           <strong>{formatKm(value)}</strong> / {formatKm(goal)} km
-          {reached && (
-            <span className="goal-row__reached">
-              <Check size={13} aria-hidden="true" /> Reached
-            </span>
-          )}
         </span>
       </div>
       <ProgressBar
-        percent={percent}
-        color={color}
+        percent={progressPercent(value, goal)}
+        color="var(--color-terrain)"
         label={`${label} exploration goal`}
         valueText={`${formatKm(value)} of ${formatKm(goal)} kilometres`}
       />
@@ -50,38 +40,17 @@ export default function ExplorationGoals({ game }: ExplorationGoalsProps) {
   const [editing, setEditing] = useState(false);
 
   return (
-    <GamePanel className="goals" accent="green" aria-labelledby="goals-title">
-      <PanelHeader
-        label="Personal objectives"
-        labelTone="muted"
-        title="Exploration Goals"
-        titleId="goals-title"
-        action={
-          <GameButton size="sm" icon={<Pencil size={14} aria-hidden="true" />} onClick={() => setEditing(true)}>
-            Edit goals
-          </GameButton>
-        }
-      />
-      <div className="goals__rows">
-        <GoalRow label="Today" value={game.dailyDistance} goal={game.dailyGoal} color="var(--color-green)" />
-        <GoalRow label="This week" value={game.weeklyDistance} goal={game.weeklyGoal} color="var(--color-cyan)" />
+    <section className="hud dock-card goals" aria-labelledby="goals-title">
+      <div className="dock-card__top">
+        <h2 id="goals-title" className="caps">
+          Exploration goals
+        </h2>
+        <GameButton variant="ghost" size="sm" iconOnly aria-label="Edit exploration goals" icon={<Pencil size={14} />} onClick={() => setEditing(true)} />
       </div>
-      <footer className="goals__footer">
-        <span className="goals__total">
-          <Route size={16} aria-hidden="true" />
-          <span>
-            Total explored <strong>{formatKm(game.totalDistance)} km</strong>
-          </span>
-        </span>
-        <span className="goals__note">Just for you. Goals never affect rewards.</span>
-      </footer>
+      <GoalRow label="Today" value={game.dailyDistance} goal={game.dailyGoal} />
+      <GoalRow label="Week" value={game.weeklyDistance} goal={game.weeklyGoal} />
 
-      <GoalEditor
-        open={editing}
-        onClose={() => setEditing(false)}
-        initialDaily={game.dailyGoal}
-        initialWeekly={game.weeklyGoal}
-      />
-    </GamePanel>
+      <GoalEditor open={editing} onClose={() => setEditing(false)} initialDaily={game.dailyGoal} initialWeekly={game.weeklyGoal} />
+    </section>
   );
 }

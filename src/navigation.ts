@@ -10,6 +10,6 @@ export interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
   { to: "/", label: "Adventure HQ", shortLabel: "HQ", icon: Compass },
   { to: "/explore", label: "Explore World", shortLabel: "Explore", icon: Map },
-  { to: "/collection", label: "Creature Dex", shortLabel: "Dex", icon: BookOpenText },
+  { to: "/collection", label: "Scrollie Dex", shortLabel: "Dex", icon: BookOpenText },
   { to: "/avatar", label: "Trainer Studio", shortLabel: "Trainer", icon: Shirt },
 ];

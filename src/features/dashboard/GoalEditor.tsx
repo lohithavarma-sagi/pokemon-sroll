@@ -70,9 +70,9 @@ export default function GoalEditor({ open, onClose, initialDaily, initialWeekly 
       open={open}
       onClose={onClose}
       dismissible={!saving}
-      label="Exploration Goals"
-      title="Set your adventure pace"
-      description="Pick distances that feel good for you. Goals are personal — they never change your rewards."
+      label="Exploration"
+      title="Set goals"
+      description="Personal targets. They never affect rewards."
     >
       <form className="goal-form" onSubmit={onSubmit} noValidate>
         <div className="field">

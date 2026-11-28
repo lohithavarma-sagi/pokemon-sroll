@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { LogIn, UserPlus } from "lucide-react";
 import GameButton from "../components/GameButton";
+import WorldBackdrop from "../components/WorldBackdrop";
 import { useAuth } from "../hooks/useAuth";
 import "./login.css";
 
@@ -46,17 +47,16 @@ export default function Login() {
 
   return (
     <div className="login">
-      <img className="login__landscape" src="/assets/environments/adventure-landscape.svg" alt="" aria-hidden="true" />
+      <WorldBackdrop variant="tilted" />
       <main className="login__card">
         <div className="login__brand">
-          <img src="/assets/branding/logo.svg" alt="" width={48} height={48} />
+          <img src="/assets/branding/logo.svg" alt="" width={36} height={36} />
           <span>
             Pokémon <strong>Scroll</strong>
           </span>
         </div>
-        <h1 className="login__title">{mode === "signIn" ? "Welcome back, Trainer" : "Begin your adventure"}</h1>
-        <p className="text-muted">Explore real places, discover creatures and earn Reel Passes.</p>
-
+        <h1 className="login__title">{mode === "signIn" ? "Sign in" : "Create trainer"}</h1>
+        
         <form className="login__form" onSubmit={onSubmit} noValidate>
           {mode === "signUp" && (
             <div className="field">
@@ -138,7 +138,7 @@ export default function Login() {
             setNotice(null);
           }}
         >
-          {mode === "signIn" ? "New here? Create a trainer account" : "Already exploring? Sign in"}
+          {mode === "signIn" ? "Create an account" : "I already have an account"}
         </button>
       </main>
     </div>

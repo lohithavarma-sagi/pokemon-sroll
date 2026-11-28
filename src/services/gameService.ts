@@ -155,6 +155,7 @@ export function createDemoBackend(): GameBackend {
     async completeDestination(destinationId, latitude, longitude, accuracy) {
       // Demo mode performs no real verification and grants demo-only rewards.
       assertValidLocation(destinationId, latitude, longitude, accuracy);
+      // Throws a clear message while the Scrollie catalogue is still empty.
       const creature = pickWeightedCreature();
       const state = await update((save) => {
         const now = new Date().toISOString();

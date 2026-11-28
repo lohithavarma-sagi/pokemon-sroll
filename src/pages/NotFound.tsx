@@ -8,11 +8,11 @@ export default function NotFound() {
     <GamePanel aria-label="Page not found">
       <EmptyState
         icon={<Compass size={26} />}
-        title="This trail doesn't lead anywhere"
-        message="The page you're looking for doesn't exist. Head back to base and pick a new direction."
+        title="Page not found"
+        message="This route doesn't exist."
         action={
           <GameButton to="/" variant="primary">
-            Return to Adventure HQ
+            Back to HQ
           </GameButton>
         }
       />

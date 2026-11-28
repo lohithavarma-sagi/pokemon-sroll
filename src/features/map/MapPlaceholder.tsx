@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { House, Sparkles } from "lucide-react";
-import CreatureImage from "../../components/CreatureImage";
+import { FlaskConical, House } from "lucide-react";
 import GameButton from "../../components/GameButton";
 import IntegrationPlaceholder from "../../components/IntegrationPlaceholder";
 import { useGame } from "../../hooks/useGame";
@@ -22,8 +21,7 @@ export default function MapPlaceholder() {
     setBusy(true);
     setError(null);
     try {
-      const creature = await completeDestination("demo-discovery-point", 0, 0, 10);
-      setResult(creature);
+      setResult(await completeDestination("demo-discovery-point", 0, 0, 10));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "The demo visit failed.");
     } finally {
@@ -34,19 +32,18 @@ export default function MapPlaceholder() {
   return (
     <IntegrationPlaceholder
       label="Explore World"
-      title="The live map is on its way"
-      description="Real Discovery Points, walking routes and arrival check-ins will appear here once the map module is connected."
+      title="Live map"
+      description="Nearby places, walking routes and arrival check-ins appear here once the map module is connected."
       modulePath="src/features/map/"
-      art={<img className="placeholder__cover" src="/assets/environments/explore-preview.svg" alt="" />}
     >
       <div className="placeholder__actions">
         {isDemo && (
-          <GameButton variant="primary" icon={<Sparkles size={16} aria-hidden="true" />} loading={busy} onClick={simulateVisit}>
-            Simulate a visit (demo)
+          <GameButton variant="primary" icon={<FlaskConical size={16} aria-hidden="true" />} loading={busy} onClick={simulateVisit}>
+            Simulate visit
           </GameButton>
         )}
         <GameButton to="/" icon={<House size={16} aria-hidden="true" />}>
-          Back to HQ
+          HQ
         </GameButton>
       </div>
       {error && (
@@ -56,14 +53,9 @@ export default function MapPlaceholder() {
       )}
       {result && (
         <div className="placeholder__result" data-rarity={result.rarity} role="status">
-          <div className="placeholder__result-art">
-            <CreatureImage src={result.image} alt={result.name} eager />
-          </div>
-          <div>
-            <span className="rarity-text">{RARITY_LABELS[result.rarity]}</span>
-            <strong>{result.name} joined your Dex</strong>
-            <p>+1 demo Reel Pass. Check Adventure HQ to see it update.</p>
-          </div>
+          <span className="rarity-text">{RARITY_LABELS[result.rarity]}</span>
+          <strong>{result.name}</strong>
+          <p>Added to your Dex · +1 Reel Pass (demo)</p>
         </div>
       )}
     </IntegrationPlaceholder>

@@ -20,11 +20,11 @@ create table if not exists public.profiles (
 
 create table if not exists public.avatars (
   user_id uuid primary key references auth.users (id) on delete cascade,
-  skin text not null default 'tone-3' check (char_length(skin) <= 64),
-  hair text not null default 'short-dark' check (char_length(hair) <= 64),
-  shirt text not null default 'jacket-blue' check (char_length(shirt) <= 64),
-  pants text not null default 'cargo-navy' check (char_length(pants) <= 64),
-  accessory text not null default 'cap' check (char_length(accessory) <= 64),
+  skin text not null default 'default' check (char_length(skin) <= 64),
+  hair text not null default 'default' check (char_length(hair) <= 64),
+  shirt text not null default 'default' check (char_length(shirt) <= 64),
+  pants text not null default 'default' check (char_length(pants) <= 64),
+  accessory text not null default 'none' check (char_length(accessory) <= 64),
   updated_at timestamptz not null default now()
 );
 
@@ -341,26 +341,8 @@ grant execute on function public.get_reel_pass_balance() to authenticated;
 grant execute on function public.consume_reel_pass(text) to authenticated;
 grant execute on function public.walking_totals(timestamptz, timestamptz) to authenticated;
 
--- ---------------------------------------------------------------------------
--- Creature catalogue (keep in sync with src/data/creatures.json)
--- ---------------------------------------------------------------------------
-
-insert into public.creatures (id, name, rarity, element, image, description) values
-  ('sprout', 'Sprout', 'common', 'Nature', '/assets/creatures/sprout.svg', 'A curious little forager that naps in sunny park corners and wakes up whenever someone walks by.'),
-  ('pebblit', 'Pebblit', 'common', 'Stone', '/assets/creatures/pebblit.svg', 'Collects smooth stones from trails and stacks them into tiny towers along the path.'),
-  ('puddlepup', 'Puddlepup', 'common', 'Water', '/assets/creatures/puddlepup.svg', 'Splashes in every puddle it can find, especially the ones right after a rain shower.'),
-  ('breezle', 'Breezle', 'common', 'Air', '/assets/creatures/breezle.svg', 'Rides gentle gusts across open fields and hums softly when the wind changes direction.'),
-  ('mossling', 'Mossling', 'common', 'Nature', '/assets/creatures/mossling.svg', 'A shy companion that blends into old stone walls and shaded garden benches.'),
-  ('glimmoth', 'Glimmoth', 'uncommon', 'Light', '/assets/creatures/glimmoth.svg', 'Its wings shimmer at dusk, lighting the way for explorers heading home.'),
-  ('tidefin', 'Tidefin', 'uncommon', 'Water', '/assets/creatures/tidefin.svg', 'Spotted near fountains and riverbanks, always swimming against the current.'),
-  ('cindercub', 'Cindercub', 'uncommon', 'Fire', '/assets/creatures/cindercub.svg', 'A warm-hearted cub whose tail glows brighter the farther it has travelled.'),
-  ('thistlewing', 'Thistlewing', 'uncommon', 'Nature', '/assets/creatures/thistlewing.svg', 'Drifts between wildflower meadows, scattering seeds wherever it lands.'),
-  ('ember', 'Ember', 'rare', 'Fire', '/assets/creatures/ember.svg', 'An energetic companion with a fiery spirit that loves sunrise walks.'),
-  ('voltkit', 'Voltkit', 'rare', 'Electric', '/assets/creatures/voltkit.svg', 'Crackles with static energy and dashes between streetlights after dark.'),
-  ('frostling', 'Frostling', 'rare', 'Ice', '/assets/creatures/frostling.svg', 'Leaves delicate frost patterns on benches and windows wherever it rests.'),
-  ('umbrafox', 'Umbrafox', 'epic', 'Shadow', '/assets/creatures/umbrafox.svg', 'A mysterious fox that appears only to explorers who wander somewhere new.'),
-  ('crystalon', 'Crystalon', 'epic', 'Crystal', '/assets/creatures/crystalon.svg', 'Its crystal crest refracts sunlight into tiny rainbows across the ground.'),
-  ('aurorix', 'Aurorix', 'legendary', 'Cosmic', '/assets/creatures/aurorix.svg', 'A legendary wanderer said to trace the northern lights across the night sky.')
-on conflict (id) do update set
-  name = excluded.name, rarity = excluded.rarity, element = excluded.element,
-  image = excluded.image, description = excluded.description;
+-- Scrollie catalogue rows are added in a later migration from src/data/creatures.json
+-- once the artwork and metadata are final:
+--   insert into public.creatures (id, name, rarity, element, image, description) values (...)
+--   on conflict (id) do update set name = excluded.name, rarity = excluded.rarity, element = excluded.element,
+--     image = excluded.image, description = excluded.description;

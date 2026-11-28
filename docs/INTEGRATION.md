@@ -14,7 +14,7 @@ src/
 ├── context/, hooks/                  GameContext / AuthContext, useGame()      (Dashboard)
 ├── services/                         Data + Supabase adapters                  (Dashboard)
 ├── types.ts                          Shared data contract                      (everyone — change only by agreement)
-├── data/creatures.json               Creature catalogue                        (Missy)
+├── data/creatures.json               Scrollie catalogue (currently empty)      (Missy)
 ├── pages/
 │   ├── Dashboard.tsx                 /            Adventure HQ                 (Dashboard)
 │   ├── Explore.tsx                   /explore     route entry → map module     (Yifan)
@@ -23,9 +23,9 @@ src/
 └── features/
     ├── dashboard/                    Adventure HQ panels                       (Dashboard)
     ├── map/                          Map, routes, arrival check-in             (Yifan)
-    ├── collection/                   Creature Dex, details, encounter reveal   (Yifan)
+    ├── collection/                   Scrollie Dex, details, encounter reveal   (Yifan)
     └── avatar/                       Trainer Studio + AvatarPreview            (Aubrey)
-public/assets/creatures/              Creature artwork                          (Missy)
+public/assets/creatures/              Scrollie artwork                          (Missy)
 public/assets/avatars/                Trainer layer artwork                     (Aubrey)
 supabase/migrations/                  Database schema                           (Dashboard)
 ```
@@ -36,37 +36,39 @@ Each `features/<module>/` folder currently contains a `*Placeholder.tsx`. Delete
 
 ## B. Shared design system
 
-Everything lives in `src/index.css` as CSS variables. Use them instead of hard-coded values.
+Everything lives in `src/index.css` as CSS variables. Use them instead of hard-coded values. The look is natural and restrained: dark slate surfaces, terrain greens, and a few functional accents. Use only 6–8px corners and no glow effects.
 
 | Token | Value | Use |
 |---|---|---|
-| `--color-midnight` | `#0B1426` | Main background |
-| `--color-panel` | `#16243C` | Panels |
-| `--color-blue` | `#2589FF` | Primary actions, selection |
-| `--color-cyan` | `#35D9F5` | Highlights, labels, focus |
-| `--color-green` | `#38D996` | Exploration, success |
-| `--color-gold` | `#FFC94A` | Reel Passes, rewards |
-| `--color-purple` | `#9967F5` | Capture / special |
-| `--color-deep` | `#070E1B` | Page background |
-| `--color-panel-2` | `#1C2D48` | Secondary panel |
-| `--color-border` | `#2B4161` | Panel borders |
-| `--color-text` | `#F1F7FF` | Main text |
-| `--color-muted` | `#94A9C6` | Secondary text |
-| `--color-grass` / `--color-path` | `#8BD69A` / `#DFE7D5` | Map illustration |
-| `--color-error` | `#FF6978` | Errors |
-| `--rarity-common` … `--rarity-legendary` | `#A7B8C9` `#38D996` `#2589FF` `#B16CFF` `#FFC94A` | Rarity |
+| `--color-slate` / `--surface-1` | `#1B252C` | Panels, navigation |
+| `--surface-0` | `#12191E` | Page background |
+| `--surface-2` | `#222E36` | Raised rows, inputs, secondary buttons |
+| `--surface-hud` | slate @ 84% | Overlays on top of the world (class `.hud`) |
+| `--color-forest` | `#142D29` | Deep accents, text on green buttons |
+| `--color-terrain` | `#689B68` | Environment, exploration progress |
+| `--color-teal` | `#237D83` | Water, collection progress |
+| `--color-sand` | `#DCD9C9` | Paths, focus ring |
+| `--color-cloud` / `--text-primary` | `#F4F6F2` | Main text |
+| `--text-secondary` / `--text-tertiary` | `#A9B4AD` / `#76837C` | Labels, hints |
+| `--color-action` | `#44B78B` | Primary action (one per screen) |
+| `--color-nav` | `#397FB3` | Selected navigation |
+| `--color-gold` | `#DDB451` | Reel Passes only |
+| `--color-error` | `#E06A5F` | Errors |
+| `--line` / `--line-strong` | cloud @ 9% / 18% | Borders |
+| `--rarity-common` … `--rarity-legendary` | `#9AA59F` `#44B78B` `#4B8FC2` `#9B82C9` `#DDB451` | Rarity |
 
-- **Fonts:** `--font-heading` (Outfit), `--font-body` (Inter). They're bundled, so no setup is needed.
-- **Scales:** `--space-1…12`, `--radius-sm/md/lg/xl`, `--text-xs…hero`, `--shadow-panel`, `--glow-blue/gold/purple`, `--duration-fast/base/slow`, `--ease-out`, `--ease-spring`.
+- **Fonts:** `--font-display` is Barlow Condensed, used uppercase for headings, labels and buttons. `--font-body` is Inter. Both are bundled.
+- **Scales:** `--space-1…10`, `--radius-xs/sm/md/lg` (4/6/8/10px), `--text-2xs…2xl`, `--duration-fast/base/slow`.
 - **Breakpoints:** sm 640px, md 900px (bottom navigation below this), lg 1200px.
-- **Ready-made classes:** `.game-panel`, `.game-label`, `.btn .btn--primary|gold|secondary|ghost|danger`, `.btn--sm|lg`, `.progress`, `.field*`, `.rarity-text`.
-- **Rarity:** put `data-rarity="epic"` on any element. Inside it, `var(--rarity-color)` resolves to that rarity's colour.
-- **Components:** `GameButton` (`to=` for routes, `href=` for external links, `onClick` for actions), `GamePanel`, `PanelHeader`, `Modal`, `ProgressBar`, `EmptyState`, `ErrorState`, `LoadingState`, `CreatureImage` (with built-in fallback), `TrainerPortrait`.
+- **Ready-made classes:** `.game-panel` (solid panel), `.hud` (overlay panel), `.caps` (small uppercase label), `.num` (numbers), `.btn .btn--primary|gold|secondary|ghost|danger`, `.btn--sm|lg`, `.progress`, `.field*`, `.rarity-text`.
+- **Rarity:** put `data-rarity="epic"` on an element. `var(--rarity-color)` then resolves to that rarity's colour.
+- **Components:** `GameButton` (`to=` route / `href=` external / `onClick`), `GamePanel`, `PanelHeader`, `Modal`, `ProgressBar`, `EmptyState`, `ErrorState`, `LoadingState`, `CreatureImage` (artwork with a built-in missing-art slot), `TrainerPortrait`, `WorldBackdrop` (terrain environment, `variant="tilted" | "flat"`).
+- Older variable names from the first version (`--color-cyan`, `--color-panel` and so on) still work as aliases.
 - Reduced motion is handled globally.
 
 ---
 
-## C. Yifan — Explore World map and Creature Dex
+## C. Yifan — Explore World map and Scrollie Dex
 
 ### Files
 
@@ -109,7 +111,7 @@ async function checkIn(destination: Destination) {
 - Units: `Destination.walkingDistanceMeters` is in **metres**; `GameState` distances are in **kilometres**.
 - If you record walked distance, call `saveWalkingSession(distanceKm)`. Walking never grants rewards.
 
-### Creature Dex helpers (`src/services/collectionService.ts`)
+### Scrollie Dex helpers (`src/services/collectionService.ts`)
 
 ```ts
 CREATURES                                   // full catalogue (from creatures.json)
@@ -139,10 +141,11 @@ export interface AvatarPreviewProps {
 }
 ```
 
-It's used in the hero (300px), the nav and trainer card portraits (circular crop via `TrainerPortrait`), and the placeholder studio. Keep a roughly **2:3 full-body artboard** with the head in the upper third so the circular portrait crop still frames the face. Render a safe default when an option ID or image layer is missing.
+The current file is a placeholder: it draws only an empty 2:3 artwork frame, no character. It's used in the world stage (320px tall on desktop, 230px on mobile), the nav and trainer card portraits (circular crop via `TrainerPortrait`), and the placeholder studio. Keep a roughly **2:3 full-body artboard** with the head in the upper third so the circular portrait crop still frames the face. Render a safe default when an option ID or image layer is missing.
 
 - Layer art goes in `public/assets/avatars/`.
-- Option IDs live in `src/features/avatar/avatarOptions.ts`. Update or replace it with your final options and keep `DEFAULT_AVATAR`.
+- `src/features/avatar/avatarOptions.ts` only holds neutral `DEFAULT_AVATAR` values. Replace them with your real option IDs. `AvatarConfig` fields are free-form strings, so any naming scheme works.
+- Transparent backgrounds work best: the trainer stands directly on the world terrain, with a ground ring under the feet at the bottom edge of the artboard.
 
 ### Data and saving
 
@@ -158,28 +161,31 @@ Don't store a separate avatar copy anywhere else. `game.avatar` is the source of
 
 ---
 
-## E. Missy — creature artwork
+## E. Missy — Scrollie artwork
 
-1. Put each image in `public/assets/creatures/`. Use a lowercase, hyphenated file name with no spaces (for example `ember.png`).
-2. Format: transparent PNG or SVG, about **512 × 512**, subject centred, consistent padding. The UI uses `object-fit: contain`, so nothing gets stretched.
-3. Update `src/data/creatures.json`:
+`src/data/creatures.json` is **intentionally empty (`[]`)**, and no Scrollie names, rarities or artwork have been made up. Until entries exist, the dashboard shows empty inventory slots and "Catalogue pending", and the demo "Simulate visit" button explains that the catalogue is empty.
+
+1. Put each image in `public/assets/creatures/`. Use a lowercase, hyphenated file name with no spaces (for example `moss-pup.png`).
+2. Format: transparent PNG or SVG, square (about **512 × 512**), subject centred, roughly 10% padding. Slots use `object-fit: contain`, so nothing is stretched or cropped.
+3. Add one entry per Scrollie to `src/data/creatures.json`:
 
 ```json
-{
-  "id": "ember",
-  "name": "Ember",
-  "rarity": "rare",
-  "element": "Fire",
-  "image": "/assets/creatures/ember.png",
-  "description": "An energetic companion with a fiery spirit."
-}
+[
+  {
+    "id": "your-scrollie-id",
+    "name": "Display Name",
+    "rarity": "common",
+    "element": "Category",
+    "image": "/assets/creatures/your-scrollie-id.png",
+    "description": "One or two sentences."
+  }
+]
 ```
 
-- `id` must be unique, lowercase and **never renamed** once players own the creature.
-- `rarity` must be one of `common`, `uncommon`, `rare`, `epic`, `legendary`. Colours and glow effects are applied automatically. Draw weights are 50 / 25 / 15 / 7 / 3.
-- If you replace an `.svg` placeholder with a `.png`, update the `image` path.
-- A missing file shows the fallback art instead of a broken image.
-4. When using Supabase, add the same rows to the `creatures` table (copy the `insert … on conflict` block at the end of the migration into a new migration).
+- `id` must be unique, lowercase, and **never renamed** once players own the Scrollie.
+- `rarity` must be one of `common`, `uncommon`, `rare`, `epic`, `legendary`. The slot's bottom edge and rarity label pick up the colour automatically. Draw weights are 50 / 25 / 15 / 7 / 3.
+- That's the only change needed: the dashboard inventory, Dex progress, demo mode and reward draw all read from this file. A missing or broken image shows a neutral "no artwork" slot.
+4. When using Supabase, add the same rows to the `creatures` table in a new migration. The end of the initial migration shows the statement shape.
 
 ---
 
