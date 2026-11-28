@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Frostling</title>
+  <defs>
+    <radialGradient id="frostling-body" cx="0.35" cy="0.3" r="0.85">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#a9e4ff"/><stop offset="1" stop-color="#6fb8de"/>
+    </radialGradient>
+    <radialGradient id="frostling-aura"><stop offset="0" stop-color="#2589ff" stop-opacity="0.55"/><stop offset="1" stop-color="#2589ff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="256" cy="428" rx="102.60000000000001" ry="18" fill="#0b1426" opacity="0.22"/>
+  <circle cx="256" cy="270" r="210" fill="url(#frostling-aura)"/>
+  <ellipse cx="256" cy="300" rx="114" ry="110" fill="url(#frostling-body)" stroke="#1b2238" stroke-width="7"/>
+  
+    <ellipse cx="256" cy="335.2" rx="70.67999999999999" ry="61.60000000000001" fill="#ffffff" opacity="0.95"/>
+    
+    <ellipse cx="204.7" cy="239.5" rx="25.080000000000002" ry="13.2" fill="#fff" opacity="0.35" transform="rotate(-25 204.7 239.5)"/>
+    <ellipse cx="214.96" cy="280.2" rx="17" ry="22" fill="#1b2238"/><circle cx="220.96" cy="272.2" r="7" fill="#fff"/><circle cx="209.96" cy="288.2" r="3" fill="#fff" opacity="0.7"/><ellipse cx="297.04" cy="280.2" rx="17" ry="22" fill="#1b2238"/><circle cx="303.04" cy="272.2" r="7" fill="#fff"/><circle cx="292.04" cy="288.2" r="3" fill="#fff" opacity="0.7"/>
+    <ellipse cx="188.96" cy="314.2" rx="18" ry="10" fill="#7fc6ff" opacity="0.55"/>
+    <ellipse cx="323.04" cy="314.2" rx="18" ry="10" fill="#7fc6ff" opacity="0.55"/>
+    <path d="M240 310.2 Q248 320.2 256 310.2 Q264 320.2 272 310.2" fill="none" stroke="#1b2238" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="199" cy="401.2" rx="34" ry="20" fill="url(#frostling-body)" stroke="#1b2238" stroke-width="6"/>
+    <ellipse cx="313" cy="401.2" rx="34" ry="20" fill="url(#frostling-body)" stroke="#1b2238" stroke-width="6"/>
+  
+    <path d="M196 218 L206 160 L226 194 L240 130 L256 190 L272 130 L286 194 L306 160 L316 218 Z" fill="#e6f7ff" stroke="#1b2238" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M240 130 L248 184 M272 130 L264 184" stroke="#a9e4ff" stroke-width="4"/>
+</svg>

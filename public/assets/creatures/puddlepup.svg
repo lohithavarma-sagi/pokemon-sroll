@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Puddlepup</title>
+  <defs>
+    <radialGradient id="puddlepup-body" cx="0.35" cy="0.3" r="0.85">
+      <stop offset="0" stop-color="#b8e4ff"/><stop offset="0.6" stop-color="#5bb8f5"/><stop offset="1" stop-color="#2f86c9"/>
+    </radialGradient>
+    <radialGradient id="puddlepup-aura"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="256" cy="430" rx="109.8" ry="18" fill="#0b1426" opacity="0.22"/>
+  
+    <path d="M346.03999999999996 339.2 C396.03999999999996 329.2 426.03999999999996 299.2 456.03999999999996 249.2 C466.03999999999996 309.2 446.03999999999996 369.2 476.03999999999996 389.2 C416.03999999999996 399.2 376.03999999999996 379.2 346.03999999999996 369.2 Z" fill="#3f9ee0" stroke="#1b2238" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M196 218 C86 198 66 338 116 368 C146 308 176 268 216 228 Z" fill="#3f9ee0" stroke="#1b2238" stroke-width="6"/>
+    <path d="M316 218 C426 198 446 338 396 368 C366 308 336 268 296 228 Z" fill="#3f9ee0" stroke="#1b2238" stroke-width="6"/>
+  <ellipse cx="256" cy="300" rx="122" ry="112" fill="url(#puddlepup-body)" stroke="#1b2238" stroke-width="7"/>
+  
+    <ellipse cx="256" cy="335.84000000000003" rx="75.64" ry="62.720000000000006" fill="#dcf2ff" opacity="0.95"/>
+    
+    <ellipse cx="201.1" cy="238.39999999999998" rx="26.84" ry="13.44" fill="#fff" opacity="0.35" transform="rotate(-25 201.1 238.39999999999998)"/>
+    <ellipse cx="212.07999999999998" cy="279.84" rx="17" ry="22" fill="#1b2238"/><circle cx="218.07999999999998" cy="271.84" r="7" fill="#fff"/><circle cx="207.07999999999998" cy="287.84" r="3" fill="#fff" opacity="0.7"/><ellipse cx="299.92" cy="279.84" rx="17" ry="22" fill="#1b2238"/><circle cx="305.92" cy="271.84" r="7" fill="#fff"/><circle cx="294.92" cy="287.84" r="3" fill="#fff" opacity="0.7"/>
+    <ellipse cx="186.07999999999998" cy="313.84" rx="18" ry="10" fill="#ff8fa0" opacity="0.55"/>
+    <ellipse cx="325.92" cy="313.84" rx="18" ry="10" fill="#ff8fa0" opacity="0.55"/>
+    <path d="M240 309.84 Q248 319.84 256 309.84 Q264 319.84 272 309.84" fill="none" stroke="#1b2238" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="195" cy="403.04" rx="34" ry="20" fill="url(#puddlepup-body)" stroke="#1b2238" stroke-width="6"/>
+    <ellipse cx="317" cy="403.04" rx="34" ry="20" fill="url(#puddlepup-body)" stroke="#1b2238" stroke-width="6"/>
+  
+    <path d="M256 108 C226 158 220 178 236 194 C248 206 264 206 276 194 C292 178 286 158 256 108 Z" fill="#7fd3f5" stroke="#1b2238" stroke-width="6"/>
+    <ellipse cx="248" cy="168" rx="7" ry="12" fill="#fff" opacity="0.8"/>
+</svg>

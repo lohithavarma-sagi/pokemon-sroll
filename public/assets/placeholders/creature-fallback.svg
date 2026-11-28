@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Unknown creature</title>
+  <ellipse cx="256" cy="430" rx="120" ry="18" fill="#0b1426" opacity="0.3"/>
+  <ellipse cx="256" cy="300" rx="122" ry="112" fill="#2b4161" stroke="#94a9c6" stroke-width="6" stroke-dasharray="18 14"/>
+  <text x="256" y="345" text-anchor="middle" font-family="Outfit, Arial, sans-serif" font-size="150" font-weight="800" fill="#94a9c6">?</text>
+</svg>
