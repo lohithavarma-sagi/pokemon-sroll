@@ -1,7 +1,7 @@
 "use client";
 
-import { Component, Suspense, useLayoutEffect, useMemo, type ReactNode } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, OrbitControls, RoundedBox, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import type { Avatar } from "@/lib/avatar";
@@ -22,15 +22,15 @@ export function TrainerStage({ avatar }: StageProps) {
           dpr={[1, 2]}
           gl={{ antialias: true, alpha: true }}
         >
-          <hemisphereLight args={["#fff7fb", "#f3b7d4", 0.62]} />
+          <hemisphereLight args={["#fff8ee", "#e4d4f4", 0.7]} />
           <directionalLight position={[2.4, 4.2, 3.2]} intensity={1.15} />
-          <directionalLight position={[-2.2, 1.6, -1.2]} intensity={0.22} color="#f3e2d4" />
+          <directionalLight position={[-2.2, 1.6, -1.2]} intensity={0.22} color="#ffe7c2" />
           <Suspense fallback={null}>
             <Trainer avatar={avatar} />
           </Suspense>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]}>
             <circleGeometry args={[0.95, 40]} />
-            <meshStandardMaterial color="#f7b7d4" roughness={1} />
+            <meshStandardMaterial color="#e7d8f6" roughness={1} />
           </mesh>
           <ContactShadows position={[0, 0, 0]} opacity={0.28} scale={5} blur={2.4} far={2} />
           <OrbitControls
@@ -62,8 +62,8 @@ function Trainer({ avatar }: StageProps) {
   const shortsColor = avatar.colors.bottom ?? DENIM;
 
   return (
-    <group>
-      <group position={[0, 1, 0]}>
+    <group position={[0, 1, 0]}>
+      <IdleMotion>
         <BaseMesh tint={avatar.colors.body ?? null} />
         <group position={[0, 0.62, 0]}>
           <group position={[0, 0.03, -0.02]} scale={1.22}>
@@ -85,20 +85,63 @@ function Trainer({ avatar }: StageProps) {
           {extraId === "naruto" && <SwirlCandy color={avatar.colors.accessory ?? null} />}
         </group>
         {extraId === "backpack" && (
-          <group position={[0, 0.02, -0.28]} scale={0.7}>
+          <group position={[0, -0.35, -0.22]} scale={0.55}>
             <Backpack color={avatar.colors.accessory ?? null} />
           </group>
         )}
-      </group>
-      <group position={[0, 0.2, 0]}>
-        {tee && <Tee color={tankColor} />}
-        {hoodie && <Hoodie color={tankColor} />}
-        {dress && <PlaidDress tint={avatar.colors.top ?? null} />}
-        {joggers && <Joggers color={shortsColor} />}
-        {skirt && <Skirt color={avatar.colors.bottom ?? "#d5d3cf"} />}
-      </group>
+        <group position={[0, -0.8, 0]}>
+          {tee && <Tee color={tankColor} />}
+          {hoodie && <Hoodie color={tankColor} />}
+          {dress && <PlaidDress tint={avatar.colors.top ?? null} />}
+          {joggers && <Joggers color={shortsColor} />}
+          {skirt && <Skirt color={avatar.colors.bottom ?? "#d5d3cf"} />}
+        </group>
+      </IdleMotion>
     </group>
   );
+}
+
+function IdleMotion({ children }: { children: ReactNode }) {
+  const ref = useRef<THREE.Group>(null);
+  const visible = useRef(true);
+  const gl = useThree((state) => state.gl);
+
+  useEffect(() => {
+    const element = gl.domElement;
+    const observer = new IntersectionObserver(([entry]) => {
+      visible.current = entry.isIntersecting && document.visibilityState === "visible";
+    });
+    observer.observe(element);
+    const onVisibility = () => {
+      visible.current = document.visibilityState === "visible" && element.getBoundingClientRect().height > 0;
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [gl]);
+
+  useFrame(({ clock }, delta) => {
+    const group = ref.current;
+    if (!group) return;
+    if (!visible.current) {
+      group.rotation.z = THREE.MathUtils.damp(group.rotation.z, 0, 5, delta);
+      group.rotation.x = THREE.MathUtils.damp(group.rotation.x, 0, 5, delta);
+      group.scale.x = THREE.MathUtils.damp(group.scale.x, 1, 5, delta);
+      group.scale.y = THREE.MathUtils.damp(group.scale.y, 1, 5, delta);
+      group.scale.z = THREE.MathUtils.damp(group.scale.z, 1, 5, delta);
+      return;
+    }
+    const t = clock.elapsedTime;
+    const breath = Math.sin(t * 1.55);
+    group.rotation.z = Math.sin(t * 0.85) * 0.04;
+    group.rotation.x = Math.sin(t * 0.7) * 0.012;
+    const width = 1 + breath * 0.005;
+    group.scale.set(width, 1 + breath * 0.011, width);
+  });
+
+  return <group ref={ref}>{children}</group>;
 }
 
 function BaseMesh({ tint }: { tint: string | null }) {
@@ -495,7 +538,7 @@ function Tank({ color }: { color: string }) {
 
 function Tee({ color }: { color: string }) {
   return (
-    <RoundedBox args={[0.64, 0.5, 0.36]} position={[0, 0.8, 0]} radius={0.08} smoothness={3}>
+    <RoundedBox args={[0.48, 0.34, 0.3]} position={[0, 0.82, 0.02]} radius={0.08} smoothness={3}>
       <Clay color={color} />
     </RoundedBox>
   );
@@ -504,11 +547,11 @@ function Tee({ color }: { color: string }) {
 function Hoodie({ color }: { color: string }) {
   return (
     <group>
-      <RoundedBox args={[0.7, 0.52, 0.4]} position={[0, 0.82, 0]} radius={0.1} smoothness={3}>
+      <RoundedBox args={[0.52, 0.36, 0.32]} position={[0, 0.84, 0.02]} radius={0.1} smoothness={3}>
         <Clay color={color} />
       </RoundedBox>
-      <mesh position={[0, 1.95, -0.12]}>
-        <sphereGeometry args={[0.58, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
+      <mesh position={[0, 1.68, -0.16]} rotation={[0.4, 0, 0]}>
+        <sphereGeometry args={[0.34, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
         <Clay color={color} />
       </mesh>
     </group>
@@ -520,17 +563,17 @@ function PlaidDress({ tint }: { tint: string | null }) {
   const cloth = tint ?? "#ffffff";
   return (
     <group>
-      <RoundedBox args={[0.62, 0.34, 0.36]} position={[0, 0.9, 0]} radius={0.08} smoothness={3}>
+      <RoundedBox args={[0.46, 0.3, 0.3]} position={[0, 0.84, 0.02]} radius={0.08} smoothness={3}>
         <meshStandardMaterial map={map ?? undefined} color={cloth} roughness={0.82} />
       </RoundedBox>
-      {[-0.34, 0.34].map((x) => (
-        <mesh key={x} position={[x, 0.98, 0]} rotation={[0, 0, x > 0 ? -0.4 : 0.4]}>
-          <capsuleGeometry args={[0.07, 0.08, 3, 8]} />
+      {[-0.26, 0.26].map((x) => (
+        <mesh key={x} position={[x, 0.9, 0.02]} rotation={[0, 0, x > 0 ? -0.5 : 0.5]}>
+          <capsuleGeometry args={[0.055, 0.05, 3, 8]} />
           <meshStandardMaterial map={map ?? undefined} color={cloth} roughness={0.82} />
         </mesh>
       ))}
-      <mesh position={[0, 0.58, 0]}>
-        <cylinderGeometry args={[0.32, 0.58, 0.46, 12]} />
+      <mesh position={[0, 0.46, 0.02]}>
+        <cylinderGeometry args={[0.24, 0.4, 0.46, 12]} />
         <meshStandardMaterial map={map ?? undefined} color={cloth} roughness={0.82} />
       </mesh>
     </group>
@@ -602,8 +645,8 @@ function Joggers({ color }: { color: string }) {
   return (
     <group>
       {[-0.15, 0.15].map((x) => (
-        <mesh key={x} position={[x, 0.28, 0]}>
-          <capsuleGeometry args={[0.1, 0.42, 4, 8]} />
+        <mesh key={x} position={[x, 0.28, 0.02]}>
+          <capsuleGeometry args={[0.1, 0.5, 4, 8]} />
           <Clay color={color} />
         </mesh>
       ))}
@@ -613,8 +656,8 @@ function Joggers({ color }: { color: string }) {
 
 function Skirt({ color }: { color: string }) {
   return (
-    <mesh position={[0, 0.42, 0]}>
-      <cylinderGeometry args={[0.32, 0.5, 0.34, 12]} />
+    <mesh position={[0, 0.4, 0.02]}>
+      <cylinderGeometry args={[0.26, 0.4, 0.38, 12]} />
       <Clay color={color} />
     </mesh>
   );
@@ -809,7 +852,7 @@ class WebglBoundary extends Component<{ children: ReactNode }, { failed: boolean
   render() {
     if (this.state.failed) {
       return (
-        <p className="grid h-full place-items-center px-6 text-center text-sm text-[#3d5644]">
+        <p className="grid h-full place-items-center px-6 text-center text-sm text-[#3a2a22]">
           This browser could not start the 3D trainer.
         </p>
       );

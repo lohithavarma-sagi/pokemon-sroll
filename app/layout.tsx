@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Fredoka, Nunito } from "next/font/google";
+import { Nunito, Pixelify_Sans } from "next/font/google";
 import "./globals.css";
 
-const display = Fredoka({
+const display = Pixelify_Sans({
   variable: "--font-display",
   subsets: ["latin"],
 });

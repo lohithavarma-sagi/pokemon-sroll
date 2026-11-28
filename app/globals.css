@@ -1,8 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffe3f1;
-  --foreground: #5c2346;
+  --background: #f6efe4;
+  --foreground: #3a2a22;
+  --ink: #3a2a22;
+  --cream: #fff6e6;
+  --paper: #fffaf2;
+  --butter: #ffe29a;
+  --peach: #ffc3a8;
+  --blush: #f4b4c4;
+  --lavender: #eadcf8;
 }
 
 @theme inline {
@@ -14,4 +21,62 @@
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+.pixel-heart,
+.pixel-star {
+  display: block;
+  width: 6px;
+  height: 6px;
+  transform: scale(1.8);
+  transform-origin: top left;
+}
+
+.pixel-heart {
+  background: #e56b86;
+  box-shadow:
+    6px 0 0 #e56b86,
+    18px 0 0 #e56b86,
+    24px 0 0 #e56b86,
+    0 6px 0 #e56b86,
+    6px 6px 0 #e56b86,
+    12px 6px 0 #e56b86,
+    18px 6px 0 #e56b86,
+    24px 6px 0 #e56b86,
+    6px 12px 0 #e56b86,
+    12px 12px 0 #e56b86,
+    18px 12px 0 #e56b86,
+    12px 18px 0 #e56b86;
+}
+
+.pixel-star {
+  margin: 8px 0 0 8px;
+  background: #f0c14a;
+  box-shadow:
+    6px 0 0 #f0c14a,
+    -6px 0 0 #f0c14a,
+    0 6px 0 #f0c14a,
+    0 -6px 0 #f0c14a,
+    6px 6px 0 #f0c14a,
+    -6px 6px 0 #f0c14a,
+    6px -6px 0 #f0c14a,
+    -6px -6px 0 #f0c14a;
+}
+
+.game-press {
+  border: 3px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.game-press:hover {
+  transform: translateY(1px);
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.game-press:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--ink);
 }
