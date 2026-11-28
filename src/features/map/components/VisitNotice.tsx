@@ -14,10 +14,11 @@ export function VisitNotice({
   onDismiss: () => void
 }) {
   if (arrived) {
+    const mystery = arrived.category === 'spawn'
     return (
       <section className="visit-notice arrived" role="status" aria-live="polite">
-        <h3>You made it to {arrived.name}!</h3>
-        <p>Visit complete. Your Reel unlock and new Scrollie are on their way.</p>
+        <h3>{mystery ? 'A mystery Scrollie is close enough to catch.' : `You made it to ${arrived.name}!`}</h3>
+        <p>{mystery ? 'This spot unlocks one Reel. Open the Scroll Box to keep the Scrollie.' : 'Visit complete.'}</p>
         <div>
           <button className="btn btn-small" onClick={onDismiss}>
             Find another spot
@@ -30,7 +31,7 @@ export function VisitNotice({
   const { destination, distanceM, weakSignal } = progress
   return (
     <section className="visit-notice" role="status" aria-live="polite">
-      <h3>Walking to {destination.name}</h3>
+      <h3>{destination.category === 'spawn' ? 'Walking toward a mystery Scrollie' : `Walking to ${destination.name}`}</h3>
       <p>
         {formatDistance(distanceM)} to go · about {walkingMinutes(distanceM)} min
       </p>

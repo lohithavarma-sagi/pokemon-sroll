@@ -1,6 +1,8 @@
 import { Marker } from '@vis.gl/react-maplibre'
 import type { CSSProperties } from 'react'
+import CreatureImage from '../../../components/CreatureImage'
 import { CATEGORY_INFO } from '../lib/categories'
+import { creatureForSpawn } from '../lib/spawnCreature'
 import type { Destination, VisitStatus } from '../types'
 
 interface Props {
@@ -20,6 +22,8 @@ export function DestinationMarkers({ destinations, statusOf, selectedId, focused
         const selected = d.id === selectedId
         const focusedNow = d.id === focusedId
         const cat = CATEGORY_INFO[d.category]
+        const mystery = d.category === 'spawn'
+        const hidden = mystery ? creatureForSpawn(d.id) : null
         return (
           <Marker
             key={d.id}
@@ -34,14 +38,22 @@ export function DestinationMarkers({ destinations, statusOf, selectedId, focused
           >
             <button
               type="button"
-              className={['pin', done && 'pin-done', selected && 'pin-selected', focusedNow && 'pin-focused']
+              className={['pin', done && !mystery && 'pin-done', selected && 'pin-selected', focusedNow && 'pin-focused']
                 .filter(Boolean)
                 .join(' ')}
               style={{ '--pin-color': done ? '#adb5bd' : cat.color } as CSSProperties}
-              aria-label={`${d.name} (${cat.label}${done ? ', visited' : ''})`}
+              aria-label={mystery ? 'Mystery Scrollie' : `${d.name} (${cat.label}${done ? ', visited' : ''})`}
+              data-lat={d.location.lat}
+              data-lng={d.location.lng}
             >
-              <span className="pin-icon">{cat.icon}</span>
-              {done && <span className="pin-check">✓</span>}
+              {hidden ? (
+                <span className="pin-mystery">
+                  <CreatureImage src={hidden.image} alt="" />
+                </span>
+              ) : (
+                <span className="pin-icon">{cat.icon}</span>
+              )}
+              {done && !mystery && <span className="pin-check">✓</span>}
             </button>
           </Marker>
         )

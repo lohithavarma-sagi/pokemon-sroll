@@ -27,7 +27,12 @@ export function TrackingControls({ status, error, accuracy, enabled, view, onVie
       <p className="tracking-bar__status">
         <span className={status === "tracking" ? "tracking-dot is-on" : "tracking-dot"} aria-hidden="true" />
         <strong>{STATUS_LABEL[status]}</strong>
-        {status === "tracking" && accuracy !== null && <span> · about {Math.round(accuracy)} m</span>}
+        {status === "tracking" && accuracy !== null && (
+          <span>
+            {" "}
+            · {accuracy > 25 ? "network estimate, " : ""}about {Math.round(accuracy)} m
+          </span>
+        )}
       </p>
       {error && status !== "tracking" && <p className="muted small">{error}</p>}
       <div className="tracking-bar__actions">

@@ -31,7 +31,7 @@ export default function ReelPassWallet({ reelPasses }: ReelPassWalletProps) {
             Watch
           </GameButton>
         ) : (
-          <span className="resource__hint">1 place = 1 pass</span>
+          <span className="resource__hint">1 walk = 1 Reel</span>
         )}
       </div>
     </div>

@@ -3,7 +3,8 @@ import { createDemoSave, type DemoSave } from "../data/demoData";
 import { requireSupabase } from "../lib/supabase";
 import type { AvatarConfig, GameState, OwnedCreature } from "../types";
 import { sanitizeAvatar, saveAvatarToSupabase } from "./avatarService";
-import { normalizeCollection, pickWeightedCreature } from "./collectionService";
+import { getCreatureById, normalizeCollection, pickWeightedCreature } from "./collectionService";
+import { hasReelGrant, markReelGrant } from "../features/reels/reelGrants";
 import { assertValidLocation, completeDestinationInSupabase } from "./rewardService";
 import {
   assertValidGoals,
@@ -28,6 +29,11 @@ export interface GameBackend {
     longitude: number,
     accuracy: number,
   ): Promise<{ creatureId: string; state: GameState }>;
+  catchWithPass(creatureId: string): Promise<{ creatureId: string; state: GameState }>;
+  /** Adds the Scrollie. Does not spend a Reel Pass. */
+  collectCreature(creatureId: string): Promise<{ creatureId: string; state: GameState }>;
+  /** Awards exactly one Reel Pass the first time this spawn is reached. */
+  grantReelPass(spawnId: string): Promise<{ granted: boolean; state: GameState }>;
   saveAvatar(avatar: AvatarConfig): Promise<GameState>;
   saveWalkingSession(distanceKm: number): Promise<GameState>;
   updateGoals(daily: number, weekly: number): Promise<GameState>;
@@ -172,6 +178,53 @@ export function createDemoBackend(): GameBackend {
       return { creatureId: creature.id, state };
     },
 
+    catchWithPass(creatureId) {
+      const creature = getCreatureById(creatureId);
+      if (!creature) throw new Error("That Scrollie isn't in the dex.");
+      return update((save) => {
+        if (save.reelPasses < 1) throw new Error("You need a Scroll Pass to catch this Scrollie.");
+        save.reelPasses -= 1;
+        const now = new Date().toISOString();
+        const owned = save.collection.find((item) => item.creatureId === creature.id);
+        if (owned) {
+          owned.quantity += 1;
+          owned.discoveredAt = now;
+        } else {
+          save.collection.push({ creatureId: creature.id, quantity: 1, discoveredAt: now });
+        }
+        save.destinationsVisited += 1;
+      }).then((state) => ({ creatureId: creature.id, state }));
+    },
+
+    collectCreature(creatureId) {
+      const creature = getCreatureById(creatureId);
+      if (!creature) throw new Error("That Scrollie isn't in the dex.");
+      return update((save) => {
+        const now = new Date().toISOString();
+        const owned = save.collection.find((item) => item.creatureId === creature.id);
+        if (owned) {
+          owned.quantity += 1;
+          owned.discoveredAt = now;
+        } else {
+          save.collection.push({ creatureId: creature.id, quantity: 1, discoveredAt: now });
+        }
+        save.destinationsVisited += 1;
+      }).then((state) => ({ creatureId: creature.id, state }));
+    },
+
+    grantReelPass(spawnId) {
+      if (!spawnId.trim()) throw new Error("Missing Scrollie spot.");
+      if (hasReelGrant(spawnId)) {
+        return update(() => undefined).then((state) => ({ granted: false, state }));
+      }
+      return update((save) => {
+        save.reelPasses += 1;
+      }).then((state) => {
+        markReelGrant(spawnId);
+        return { granted: true, state };
+      });
+    },
+
     saveAvatar(avatar) {
       const safe = sanitizeAvatar(avatar);
       return update((save) => {
@@ -240,6 +293,18 @@ export function createSupabaseBackend(userId: string): GameBackend {
     async completeDestination(destinationId, latitude, longitude, accuracy) {
       const creatureId = await completeDestinationInSupabase(destinationId, latitude, longitude, accuracy);
       return { creatureId, state: await load() };
+    },
+    async catchWithPass() {
+      throw new Error("Spending a Scroll Pass isn't available on a signed-in account yet. Demo mode can catch Scrollies.");
+    },
+    async collectCreature(creatureId) {
+      const creature = getCreatureById(creatureId);
+      if (!creature) throw new Error("That Scrollie isn't in the dex.");
+      return { creatureId: creature.id, state: await load() };
+    },
+    async grantReelPass(spawnId) {
+      if (hasReelGrant(spawnId)) return { granted: false, state: await load() };
+      throw new Error("A signed-in walk unlocks one Reel through the server. Demo mode unlocks it on this device.");
     },
     async saveAvatar(avatar) {
       await saveAvatarToSupabase(userId, avatar);

@@ -105,6 +105,40 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [runMutation, applyState],
   );
 
+  const catchWithPass = useCallback(
+    (creatureId: string) =>
+      runMutation(`catch:${creatureId}`, async (active) => {
+        const { creatureId: caughtId, state } = await active.catchWithPass(creatureId);
+        applyState(state);
+        const creature = getCreatureOrFallback(caughtId);
+        if (mounted.current) setLastDiscovery(creature);
+        return creature;
+      }),
+    [runMutation, applyState],
+  );
+
+  const collectCreature = useCallback(
+    (creatureId: string) =>
+      runMutation(`collect:${creatureId}`, async (active) => {
+        const { creatureId: caughtId, state } = await active.collectCreature(creatureId);
+        applyState(state);
+        const creature = getCreatureOrFallback(caughtId);
+        if (mounted.current) setLastDiscovery(creature);
+        return creature;
+      }),
+    [runMutation, applyState],
+  );
+
+  const grantReelPass = useCallback(
+    (spawnId: string) =>
+      runMutation(`reel:${spawnId}`, async (active) => {
+        const { granted, state } = await active.grantReelPass(spawnId);
+        applyState(state);
+        return granted;
+      }),
+    [runMutation, applyState],
+  );
+
   const saveAvatar = useCallback(
     (avatar: AvatarConfig) =>
       runMutation(`avatar:${JSON.stringify(avatar)}`, async (active) => {
@@ -176,6 +210,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
         clearError,
         refreshGame,
         completeDestination,
+        catchWithPass,
+        collectCreature,
+        grantReelPass,
         saveAvatar,
         saveWalkingSession,
         updateGoals,
@@ -191,6 +228,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
       clearError,
       refreshGame,
       completeDestination,
+      catchWithPass,
+      collectCreature,
+      grantReelPass,
       saveAvatar,
       saveWalkingSession,
       updateGoals,

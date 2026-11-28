@@ -68,6 +68,15 @@ export interface GameActions {
     accuracy: number,
   ) => Promise<Creature>;
 
+  /** Spends one Scroll Pass and adds the Scrollie. Throws, and changes nothing, when no pass is left. */
+  catchWithPass: (creatureId: string) => Promise<Creature>;
+
+  /** Adds the Scrollie without spending the Reel Pass earned by the walk. */
+  collectCreature: (creatureId: string) => Promise<Creature>;
+
+  /** The first arrival at a spawn unlocks exactly one Reel. Later arrivals do not. */
+  grantReelPass: (spawnId: string) => Promise<boolean>;
+
   saveAvatar: (avatar: AvatarConfig) => Promise<void>;
 
   saveWalkingSession: (distanceKm: number) => Promise<void>;

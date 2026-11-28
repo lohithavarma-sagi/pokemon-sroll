@@ -55,7 +55,7 @@ export function DestinationPanel({
       {selected && (
         <button className="selected-banner" onClick={() => onFocus(selected.id)}>
           <span className="muted small">{visits.activeVisit ? 'Visit in progress' : 'Selected destination'}</span>
-          <strong>{selected.name}</strong>
+          <strong>{selected.category === 'spawn' ? 'Mystery Scrollie' : selected.name}</strong>
           <span className="small">{formatDistance(distanceMeters(origin, selected.location))} away</span>
         </button>
       )}

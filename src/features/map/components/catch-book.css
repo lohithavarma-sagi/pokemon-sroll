@@ -1,0 +1,90 @@
+.catch-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(44, 62, 85, 0.35);
+}
+
+.catch-book {
+  width: min(420px, 100%);
+  padding: 22px;
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  background: #fffaf2;
+  box-shadow: 8px 8px 0 #f3c9de;
+  text-align: center;
+}
+
+.catch-book h2 {
+  margin: 6px 0;
+  font-family: var(--font-display);
+}
+
+.catch-art {
+  display: grid;
+  place-items: center;
+  height: 180px;
+  margin: 12px 0;
+}
+
+.catch-art img,
+.catch-art .creature-art,
+.catch-art .art-missing {
+  width: 150px;
+  height: 150px;
+  object-fit: contain;
+  filter: grayscale(1) brightness(0.35);
+  transform: scale(0.92);
+}
+
+.catch-art.is-shown img,
+.catch-art.is-shown .creature-art {
+  filter: none;
+  animation: catch-pop 0.45s ease;
+}
+
+.catch-book.is-caught {
+  animation: catch-pop 0.4s ease;
+}
+
+@keyframes catch-pop {
+  0% { transform: scale(0.86); }
+  60% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+.catch-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+}
+
+.catch-pass {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.catch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.catch-error {
+  color: var(--color-error);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catch-art.is-shown img,
+  .catch-book.is-caught {
+    animation: none;
+  }
+}

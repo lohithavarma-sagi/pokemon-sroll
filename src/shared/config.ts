@@ -33,7 +33,12 @@ export const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty'
  * OpenStreetMap data queries, tried in order. Free public instances with fair-use limits
  * (~10k queries/day), so results are cached and requests are serialised.
  */
-export const OVERPASS_URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']
+export const OVERPASS_URLS = [
+  'https://overpass.osm.ch/api/interpreter',
+  'https://overpass.openstreetmap.fr/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass-api.de/api/interpreter',
+]
 
 /** Walking routes. FOSSGIS OSRM foot profile (the one openstreetmap.org uses): fair use. */
 export const OSRM_FOOT_URL = 'https://routing.openstreetmap.de/routed-foot/route/v1/foot'

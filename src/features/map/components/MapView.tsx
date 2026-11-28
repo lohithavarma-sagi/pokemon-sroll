@@ -1,6 +1,9 @@
 import { Layer, Map, Source, useMap } from '@vis.gl/react-maplibre'
 import maplibregl from 'maplibre-gl'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import AvatarPreview from '../../avatar/AvatarPreview'
+import { useGame } from '../../../hooks/useGame'
 import { MAP_STYLE_URL } from '../../../shared/config'
 import { useGlide } from '../hooks/useLiveLocation'
 import { cameraFrame, markerFacing, type MapCameraView } from '../lib/camera'
@@ -42,9 +45,11 @@ function LiveUser({
   moving: boolean
   recenterSignal: number
 }) {
+  const { game } = useGame()
   const { current: map } = useMap()
   const markerRef = useRef<maplibregl.Marker | null>(null)
   const facingRef = useRef<HTMLDivElement | null>(null)
+  const [avatarHost, setAvatarHost] = useState<HTMLDivElement | null>(null)
   const followRef = useRef(follow)
   const viewRef = useRef(view)
   const headingRef = useRef(heading)
@@ -56,21 +61,27 @@ function LiveUser({
   useEffect(() => {
     if (!map) return
     const element = document.createElement('div')
-    element.className = 'walker-marker'
-    element.setAttribute('aria-label', 'Your trainer')
-    const facing = document.createElement('div')
-    facing.className = 'walker-marker__facing'
-    const body = document.createElement('div')
-    body.className = 'walker-marker__body'
-    facing.append(body)
-    element.append(facing)
-    facingRef.current = facing
-    const marker = new maplibregl.Marker({ element, anchor: 'center' }).setLngLat([user.lng, user.lat]).addTo(map.getMap())
+    element.className = 'you-stack'
+    const avatar = document.createElement('div')
+    avatar.className = 'you-avatar'
+    const dot = document.createElement('div')
+    dot.className = 'blue-dot'
+    dot.setAttribute('aria-label', 'Your location')
+    const beam = document.createElement('span')
+    beam.className = 'blue-dot__beam'
+    const core = document.createElement('span')
+    core.className = 'blue-dot__core'
+    dot.append(beam, core)
+    element.append(avatar, dot)
+    facingRef.current = element
+    setAvatarHost(avatar)
+    const marker = new maplibregl.Marker({ element, anchor: 'bottom' }).setLngLat([user.lng, user.lat]).addTo(map.getMap())
     markerRef.current = marker
     return () => {
       marker.remove()
       markerRef.current = null
       facingRef.current = null
+      setAvatarHost(null)
     }
     // Created once; later fixes move it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -92,20 +103,30 @@ function LiveUser({
   useEffect(() => {
     const node = facingRef.current
     if (!node) return
-    node.style.transform = `rotate(${markerFacing(view, heading)}deg)`
+    const turn = `rotate(${markerFacing(view, heading)}deg)`
+    const avatar = node.querySelector<HTMLElement>('.you-avatar')
+    const beam = node.querySelector<HTMLElement>('.blue-dot__beam')
+    if (avatar) avatar.style.transform = `translateX(-50%) ${turn}`
+    if (beam) beam.style.transform = `translateX(-50%) ${turn}`
     node.classList.toggle('is-moving', moving)
   }, [view, heading, moving])
 
   useGlide(user, (point) => {
     markerRef.current?.setLngLat([point.lng, point.lat])
     const node = facingRef.current
-    if (node) node.style.transform = `rotate(${markerFacing(viewRef.current, headingRef.current)}deg)`
+    if (node) {
+      const turn = `rotate(${markerFacing(viewRef.current, headingRef.current)}deg)`
+      const avatar = node.querySelector<HTMLElement>('.you-avatar')
+      const beam = node.querySelector<HTMLElement>('.blue-dot__beam')
+      if (avatar) avatar.style.transform = `translateX(-50%) ${turn}`
+      if (beam) beam.style.transform = `translateX(-50%) ${turn}`
+    }
     if (followRef.current && !settling.current) {
       map?.jumpTo(cameraFrame(viewRef.current, point, headingRef.current))
     }
   })
 
-  return null
+  return avatarHost ? createPortal(<AvatarPreview avatar={game.avatar} size={108} cameraView="portrait" />, avatarHost) : null
 }
 
 /** Pans to a destination when it's focused from the list. */

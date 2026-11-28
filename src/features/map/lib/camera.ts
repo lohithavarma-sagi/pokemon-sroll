@@ -21,7 +21,8 @@ export interface AvatarCameraFrame {
 }
 
 export const AVATAR_CAMERAS: Record<AvatarCameraView, AvatarCameraFrame> = {
-  portrait: { position: [0.7, 1.02, 4.45], target: [0, 1, 0], fov: 34 },
+  // The trainer mesh is about 2 units tall and centered on y = 1. This distance fills the frame without cropping the head or feet.
+  portrait: { position: [0.32, 1.05, 3.85], target: [0, 1, 0], fov: 32 },
   // Directly above the body, far enough that the head and feet both stay in frame.
   overhead: { position: [0, 7.2, 0.35], target: [0, 0.7, 0], fov: 36 },
   // Behind the trainer, looking the way they face. The head stays fully in frame.

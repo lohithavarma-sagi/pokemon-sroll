@@ -98,6 +98,71 @@
 }
 
 /* Markers */
+.pin-mystery {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+}
+
+.pin-mystery img,
+.pin-mystery .creature-art {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  filter: grayscale(1) brightness(0.25);
+}
+
+.you-stack {
+  position: relative;
+  width: 84px;
+  height: 132px;
+  pointer-events: none;
+}
+
+.you-avatar {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  width: 72px;
+  height: 108px;
+  transform: translateX(-50%);
+}
+
+.you-avatar .absolute {
+  pointer-events: none;
+}
+
+.blue-dot {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  transform: translateX(-50%);
+}
+
+.blue-dot__core {
+  position: absolute;
+  inset: 0;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #1a73e8;
+  box-shadow: 0 0 0 1px rgba(26, 115, 232, 0.35);
+}
+
+.blue-dot__beam {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-origin: 50% 100%;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-bottom: 22px solid rgba(26, 115, 232, 0.55);
+}
+
 .walker-marker {
   width: 36px;
   height: 36px;

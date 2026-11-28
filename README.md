@@ -1,6 +1,6 @@
 # Pokémon Scroll
 
-A location-based creature-collecting adventure that trades endless scrolling for real-world exploration. Visit nearby Discovery Points, collect Scrollies and earn **Reel Passes**. Each pass unlocks one Instagram Reel through the companion browser extension.
+A location-based creature-collecting adventure that trades endless scrolling for real-world exploration. Walk to a Scrollie and the Chrome extension lets you scroll **exactly one** Instagram Reel. Then Reels lock until the next walk.
 
 ## Features
 
@@ -25,6 +25,19 @@ cp .env.example .env.local   # add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHAB
 ```
 
 Then apply `supabase/migrations/` to your Supabase project.
+
+## Chrome extension
+
+The extension is the Reel lock. Load it unpacked from the `extension` folder:
+
+1. Open `chrome://extensions`.
+2. Turn on Developer mode.
+3. Choose **Load unpacked** and select this repo's `extension` directory.
+4. Open the game and start tracking, so your Reel passes sync into the extension.
+5. Walk to a Scrollie. That spot adds one Reel pass, once.
+6. Open Instagram Reels. The next scroll spends that pass. Another scroll stays locked until you walk to a new Scrollie.
+
+Demo passes live in this browser under `pokemon-scroll:demo:v2`. The extension reads that save from the local game tab and spends one pass per Reel. A failed or repeated request does not spend a second pass.
 
 ## Scripts
 

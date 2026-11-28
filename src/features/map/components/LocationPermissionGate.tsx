@@ -51,11 +51,12 @@ export function LocationPermissionGate({ permission, status, error, onEnable }: 
     <div className="gate">
       <h2>Find places to walk to</h2>
       <p>
-        Scrollies hide at random spots on public streets near you. Walk to one to unlock a Reel and collect a
-        Scrollie.
+        Scrollies hide nearby as grey silhouettes. Walk up to one to keep it, and to unlock exactly one Reel in
+        the Chrome extension.
       </p>
       <p className="muted">
-        We'll ask for your approximate location. It's used only to search nearby and is never shared.
+        A phone with GPS is the most precise. A desktop often estimates from Wi-Fi or the network, and the blue
+        ring shows how rough that estimate is. Location is used only while tracking is on, and it is never shared.
       </p>
       <button className="btn btn-primary" onClick={onEnable}>
         Use my location

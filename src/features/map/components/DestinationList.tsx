@@ -28,13 +28,13 @@ export function DestinationList({ destinations, statusOf, selectedId, focusedId,
                 {cat.icon}
               </span>
               <span className="dest-item-main">
-                <span className="dest-item-name">{d.name}</span>
+                <span className="dest-item-name">{d.category === 'spawn' ? 'Mystery Scrollie' : d.name}</span>
                 <span className="muted small">
-                  {cat.label} · {formatDistanceWithWalk(d.distanceM)}
+                  {d.category === 'spawn' ? 'Hidden nearby' : cat.label} · {formatDistanceWithWalk(d.distanceM)}
                 </span>
               </span>
               {selectedId === d.id && <span className="badge badge-selected">Selected</span>}
-              {done && <span className="badge badge-done">✓</span>}
+              {done && d.category !== 'spawn' && <span className="badge badge-done">✓</span>}
             </button>
           </li>
         )

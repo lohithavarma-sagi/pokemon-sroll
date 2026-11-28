@@ -108,7 +108,7 @@ export function useTracking() {
           setError(null);
         } else if (!previous.current) {
           setStatus("locating");
-          setError("Waiting for an accurate GPS fix.");
+          setError("Waiting for a location reading precise enough to place you.");
         }
         if (result.travelledM > 0) setGpsMetres(addGpsMetres(result.travelledM));
       },

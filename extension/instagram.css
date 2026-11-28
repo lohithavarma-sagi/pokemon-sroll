@@ -1,0 +1,25 @@
+#scrollies-reel-gate {
+  position: fixed;
+  z-index: 2147483646;
+  left: 16px;
+  right: 16px;
+  bottom: 24px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 14px 16px;
+  border: 3px solid #2c3e55;
+  border-radius: 16px;
+  font-family: "Trebuchet MS", "Nunito", sans-serif;
+  font-size: 15px;
+  line-height: 1.35;
+  color: #2c3e55;
+  box-shadow: 4px 4px 0 #2c3e55;
+}
+
+#scrollies-reel-gate.is-open {
+  background: #fff6d8;
+}
+
+#scrollies-reel-gate.is-locked {
+  background: #f3e4ef;
+}

@@ -1,10 +1,6 @@
-import CollectionPlaceholder from "../features/collection/CollectionPlaceholder";
+import ScrollBook from "../features/collection/ScrollBook";
 
-/**
- * Creature Dex route (/collection).
- * Integration: swap CollectionPlaceholder for the collection module, e.g.
- *   import CollectionPage from "../features/collection/CollectionPage";
- */
+/** Scroll Box: the discovery journal. */
 export default function Collection() {
-  return <CollectionPlaceholder />;
+  return <ScrollBook />;
 }

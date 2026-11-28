@@ -17,9 +17,17 @@ export function TrainerStage({ avatar, cameraView = "portrait" }: StageProps) {
     <div className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing">
       <WebglBoundary>
         <Canvas
-          camera={{ position: [0.7, 1.02, 4.45], fov: 34 }}
+          camera={{ position: [0.32, 1.05, 3.85], fov: 32 }}
           dpr={[1, 2]}
           gl={{ antialias: true, alpha: true }}
+          onCreated={({ camera }) => {
+            camera.position.set(0.32, 1.05, 3.85);
+            camera.lookAt(0, 1, 0);
+            if (camera instanceof THREE.PerspectiveCamera) {
+              camera.fov = 32;
+              camera.updateProjectionMatrix();
+            }
+          }}
         >
           <hemisphereLight args={["#fff8ee", "#e4d4f4", 0.7]} />
           <directionalLight position={[2.4, 4.2, 3.2]} intensity={1.15} />
@@ -53,6 +61,7 @@ function CameraRig({ view }: { view: AvatarCameraView }) {
   const size = useThree((state) => state.size);
   const controls = useThree((state) => state.controls) as { enabled: boolean; target: THREE.Vector3; update: () => void } | null;
   const applied = useRef(view);
+  const placed = useRef(false);
   const look = useRef(new THREE.Vector3(0, 1, 0));
 
   useFrame((_, delta) => {
@@ -61,9 +70,21 @@ function CameraRig({ view }: { view: AvatarCameraView }) {
     const fov = frame.fov + (narrow ? 7 : 0);
     const holding = view !== "portrait";
     if (!holding && applied.current === "portrait") {
+      if (!placed.current) {
+        camera.position.set(frame.position[0], frame.position[1], frame.position[2]);
+        const aim = new THREE.Vector3(frame.target[0], frame.target[1], frame.target[2]);
+        if (controls) controls.target.copy(aim);
+        camera.lookAt(aim);
+        if (camera instanceof THREE.PerspectiveCamera) {
+          camera.fov = fov;
+          camera.updateProjectionMatrix();
+        }
+        placed.current = true;
+      }
       if (controls) controls.enabled = true;
       return;
     }
+    placed.current = false;
     if (controls) controls.enabled = false;
     const desired = new THREE.Vector3(frame.position[0], frame.position[1], frame.position[2]);
     const desiredLook = new THREE.Vector3(frame.target[0], frame.target[1], frame.target[2]);
